@@ -1,6 +1,6 @@
 # Grundlagen in C
 
-[![build](https://github.com/unger-robotics/grundlagen-in-c/actions/workflows/build.yml/badge.svg)](https://github.com/unger-robotics/grundlagen-in-c/actions/workflows/build.yml)
+[![build](https://github.com/unger-robotics/grundlagen_in_c/actions/workflows/build.yml/badge.svg)](https://github.com/unger-robotics/grundlagen_in_c/actions/workflows/build.yml)
 
 Eine Lernsammlung kleiner, eigenständiger **C- und C++-Beispielprogramme** zu den
 Grundlagen beider Sprachen. Jede Datei ist ein in sich geschlossenes Programm mit
@@ -135,7 +135,7 @@ Inhalt vor dem Commit von Hand prüfen, sonst wird ein Fehler zum Soll.
 ## Git / Repository
 
 ```sh
-git remote -v     # origin -> github.com/unger-robotics/grundlagen-in-c
+git remote -v     # origin -> github.com/unger-robotics/grundlagen_in_c
 
 # erstmalig veröffentlichen (Repo zuvor auf GitHub anlegen):
 git push -u origin main
