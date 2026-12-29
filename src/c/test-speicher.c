@@ -1,10 +1,6 @@
 // ju -- 17-Jun-26 -- test-speicher.c
-/* Selbsttest der Speicherverwaltung: malloc/realloc/free, verkettete
-   Liste und char-Puffer. Prueft Korrektheit der Inhalte UND gibt allen
-   Speicher wieder frei. Aussagekraeftig besonders unter AddressSanitizer:
-     make clean && make SANITIZE=address,undefined test
-   meldet dann Lecks / Use-after-free / Pufferueberlaeufe.
-   Exit 0 = alle bestanden, sonst Exit 1. */
+/* Das Beispiel verkettete-liste.c und dieser Test nutzen beide src/liste.c. */
+#include "liste.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,35 +18,12 @@ static void pruefe(const char *name, long erwartet, long erhalten) {
   }
 }
 
-// --- verkettete Liste (analog verkettete-liste.c) ---
-typedef struct Knoten {
-  int wert;
-  struct Knoten *next;
-} Knoten;
-
-static Knoten *einfuegenVorne(Knoten *kopf, int wert) {
-  Knoten *neu = malloc(sizeof(Knoten));
-  if (neu == NULL)
-    return kopf; // bei Speichermangel Liste unveraendert lassen
-  neu->wert = wert;
-  neu->next = kopf;
-  return neu;
-}
-
-static void freigeben(Knoten *kopf) {
-  while (kopf != NULL) {
-    Knoten *weg = kopf;
-    kopf = kopf->next;
-    free(weg);
-  }
-}
-
 int main(void) {
   printf("Test Speicher (malloc/realloc/free, Liste, Puffer):\n\n");
 
   // 1) malloc -> fuellen -> realloc (waechst) -> alte Werte erhalten -> free
   int n = 5;
-  int *feld = malloc(n * sizeof(int));
+  int *feld = malloc((size_t)n * sizeof(int));
   if (feld == NULL) {
     fprintf(stderr, "malloc fehlgeschlagen\n");
     return 1;
@@ -61,7 +34,7 @@ int main(void) {
   pruefe("feld[4] nach malloc", 25, feld[4]);
 
   n = 8;
-  int *groesser = realloc(feld, n * sizeof(int));
+  int *groesser = realloc(feld, (size_t)n * sizeof(int));
   if (groesser == NULL) {
     free(feld); // alten Block bei Fehler freigeben
     fprintf(stderr, "realloc fehlgeschlagen\n");
@@ -76,16 +49,23 @@ int main(void) {
 
   // 2) verkettete Liste: 5 Knoten, Laenge und Summe pruefen, dann freigeben
   Knoten *liste = NULL;
-  for (int i = 1; i <= 5; i++)
-    liste = einfuegenVorne(liste, i);
+  pruefe("Kopfadresse fehlt", 0, liste_einfuegen(NULL, 1));
+  for (int i = 1; i <= 5; i++) {
+    if (!liste_einfuegen(&liste, i)) {
+      liste_freigeben(liste);
+      return 1;
+    }
+  }
   int laenge = 0, summe = 0;
   for (const Knoten *k = liste; k != NULL; k = k->next) {
+    pruefe("Reihenfolge in der Liste", 5 - laenge, k->wert);
     laenge++;
     summe += k->wert;
   }
   pruefe("Listenlaenge", 5, laenge);
   pruefe("Listensumme", 15, summe); // 1+2+3+4+5
-  freigeben(liste);
+  liste_freigeben(liste);
+  liste_freigeben(NULL);
 
   // 3) char-Puffer sicher fuellen (strncpy + manuelles '\0'), kein Ueberlauf
   char puffer[16];

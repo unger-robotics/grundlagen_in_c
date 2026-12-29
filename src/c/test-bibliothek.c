@@ -1,54 +1,80 @@
 // ju -- 17-Jun-26 -- test-bibliothek.c
-/* Selbsttest der eig. Bibliothek (Logik): prueft jede Funktion gegen
-   bekannte Erwartungswerte. Exit 0 = alle bestanden, sonst Exit 1
-   (so erkennt auch die CI Logikfehler). */
+#include "funktionen.h"
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
-#include "funktionen.h" // eig. Bibliothek
 
 static int tests = 0, fehler = 0;
 
-// Einen Einzelwert gegen den Erwartungswert pruefen
-static void pruefe(const char *name, long erwartet, long erhalten) {
-  tests++;
-  if (erwartet == erhalten) {
-    printf("[OK]     %s = %ld\n", name, erhalten);
+// errno sofort nach der Rechnung sichern, bevor eine Ausgabe den Status ändern kann.
+static void pruefe(const char *name, long erwartet, long erhalten, int status_erwartet) {
+  const int status = errno;
+  ++tests;
+  if (erwartet == erhalten && status == status_erwartet) {
+    printf("[OK]     %s = %ld (errno %d)\n", name, erhalten, status);
   } else {
-    printf("[FEHLER] %s: erwartet %ld, erhalten %ld\n", name, erwartet, erhalten);
-    fehler++;
+    printf("[FEHLER] %s: erwartet %ld (errno %d), erhalten %ld (errno %d)\n", name, erwartet,
+           status_erwartet, erhalten, status);
+    ++fehler;
   }
 }
 
+// Der Ausdruck wird genau einmal ausgewertet. #aufruf liefert den Text für das Protokoll.
+#define PRUEFE(aufruf, soll, status)                                                               \
+  do {                                                                                             \
+    errno = 0;                                                                                     \
+    pruefe(#aufruf, soll, (long)(aufruf), status);                                                 \
+  } while (0)
+
 int main(void) {
-  printf("Test Bibliothek (Logik):\n\n");
+  PRUEFE(fac(0), 1, 0);
+  PRUEFE(fac(1), 1, 0);
+  PRUEFE(fac(5), 120, 0);
+  PRUEFE(fac(-3), 1, EDOM);
+  PRUEFE(fac(INT_MAX), 0, ERANGE);
 
-  // Fakultaet -- inkl. Randfall i <= 0 -> 1
-  pruefe("fac(0)", 1, fac(0));
-  pruefe("fac(1)", 1, fac(1));
-  pruefe("fac(5)", 120, fac(5));
-  pruefe("fac(-3)", 1, fac(-3));
+  PRUEFE(quersumme(26, 10), 8, 0);
+  PRUEFE(quersumme(123, 10), 6, 0);
+  PRUEFE(quersumme(7, 2), 3, 0);
+  PRUEFE(quersumme(255, 16), 30, 0);
+  PRUEFE(quersumme(0, 10), 0, 0);
+  PRUEFE(quersumme(7, 0), 0, EDOM);
+  PRUEFE(quersumme(7, 1), 0, EDOM);
+  PRUEFE(quersumme(7, -2), 0, EDOM);
+  PRUEFE(quersumme(-7, 10), 0, EDOM);
 
-  // Quersumme in beliebigem Zahlensystem
-  pruefe("quersumme(26,10)", 8, quersumme(26, 10));    // 2+6
-  pruefe("quersumme(123,10)", 6, quersumme(123, 10));  // 1+2+3
-  pruefe("quersumme(7,2)", 3, quersumme(7, 2));        // 111b -> 1+1+1
-  pruefe("quersumme(255,16)", 30, quersumme(255, 16)); // FF -> 15+15
-  pruefe("quersumme(0,10)", 0, quersumme(0, 10));      // Schleife laeuft 0-mal
+  PRUEFE(quadriere(2), 4, 0);
+  PRUEFE(quadriere(0), 0, 0);
+  PRUEFE(quadriere(-3), 9, 0);
+  PRUEFE(quadriere(INT_MIN), 0, ERANGE);
+  PRUEFE(drittePotenz(3), 27, 0);
+  PRUEFE(drittePotenz(-2), -8, 0);
+  PRUEFE(drittePotenz(0), 0, 0);
+  PRUEFE(drittePotenz(INT_MIN), 0, ERANGE);
 
-  // Quadrat
-  pruefe("quadriere(2)", 4, quadriere(2));
-  pruefe("quadriere(0)", 0, quadriere(0));
-  pruefe("quadriere(-3)", 9, quadriere(-3));
+#if INT_MAX == 2147483647
+  // Paare direkt an der Grenze eines 32-Bit-int.
+  PRUEFE(fac(12), 479001600, 0);
+  PRUEFE(fac(13), 0, ERANGE);
+  PRUEFE(quadriere(46340), 2147395600, 0);
+  PRUEFE(quadriere(46341), 0, ERANGE);
+  PRUEFE(quadriere(-46340), 2147395600, 0);
+  PRUEFE(quadriere(-46341), 0, ERANGE);
+  PRUEFE(drittePotenz(1290), 2146689000, 0);
+  PRUEFE(drittePotenz(1291), 0, ERANGE);
+  PRUEFE(drittePotenz(-1290), -2146689000, 0);
+  PRUEFE(drittePotenz(-1291), 0, ERANGE);
+#endif
 
-  // dritte Potenz
-  pruefe("drittePotenz(3)", 27, drittePotenz(3));
-  pruefe("drittePotenz(-2)", -8, drittePotenz(-2));
-  pruefe("drittePotenz(0)", 0, drittePotenz(0));
-
-  // x hoch y
-  pruefe("potenziere(3,4)", 81, (long)potenziere(3, 4));
-  pruefe("potenziere(2,10)", 1024, (long)potenziere(2, 10));
-  pruefe("potenziere(5,0)", 1, (long)potenziere(5, 0)); // Exponent 0
-  pruefe("potenziere(1,100)", 1, (long)potenziere(1, 100));
+  PRUEFE(potenziere(3, 4), 81, 0);
+  PRUEFE(potenziere(2, 10), 1024, 0);
+  PRUEFE(potenziere(5, 0), 1, 0);
+  PRUEFE(potenziere(1, 100), 1, 0);
+  PRUEFE(potenziere(0, 0), 1, 0);
+  PRUEFE(potenziere(0, INT_MAX), 0, 0);
+  PRUEFE(potenziere(-2, 2), 0, EDOM);
+  PRUEFE(potenziere(5, -1), 0, EDOM);
+  PRUEFE(potenziere(2, sizeof(unsigned long) * CHAR_BIT), 0, ERANGE);
 
   printf("\n%d von %d Tests bestanden.\n", tests - fehler, tests);
   return fehler != 0;

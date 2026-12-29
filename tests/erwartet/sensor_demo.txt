@@ -1,0 +1,8 @@
+Rohwert 199 mm | Fenster 1/5   | Sollwert  0 %
+Rohwert 201 mm | Fenster 2/5   | Sollwert 37 %
+Rohwert 900 mm | Fenster 3/5   | Sollwert 37 %
+Rohwert 200 mm | Fenster 4/5   | Sollwert  0 %
+Rohwert 202 mm | Median 201 mm | Sollwert 37 %
+Rohwert 100 mm | Median 201 mm | Sollwert  0 %
+Ungültig       | Fenster 0/5   | Sollwert  0 %
+Rohwert 500 mm | Fenster 1/5   | Sollwert 37 %

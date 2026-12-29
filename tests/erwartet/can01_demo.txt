@@ -1,0 +1,18 @@
+Zyklus 100 ms, Timeout 250 ms, Prüftakt 10 ms
+t=0 ms, kein Empfang, Sollwert=0 %
+t=10 ms, Empfang=3 ms, gültig=1, Alter=7 ms, Sollwert=37 %
+t=100 ms, Empfang=3 ms, gültig=1, Alter=97 ms, Sollwert=37 %
+t=110 ms, Empfang=103 ms, gültig=1, Alter=7 ms, Sollwert=37 %
+t=200 ms, Empfang=103 ms, gültig=1, Alter=97 ms, Sollwert=37 %
+t=230 ms, Empfang=223 ms, gültig=1, Alter=7 ms, Sollwert=37 %
+t=300 ms, Empfang=223 ms, gültig=1, Alter=77 ms, Sollwert=37 %
+t=400 ms, Empfang=223 ms, gültig=1, Alter=177 ms, Sollwert=37 %
+t=470 ms, Empfang=463 ms, gültig=1, Alter=7 ms, Sollwert=37 %
+t=500 ms, Empfang=463 ms, gültig=1, Alter=37 ms, Sollwert=37 %
+t=600 ms, Empfang=463 ms, gültig=1, Alter=137 ms, Sollwert=37 %
+t=700 ms, Empfang=463 ms, gültig=1, Alter=237 ms, Sollwert=37 %
+t=710 ms, Empfang=463 ms, gültig=1, Alter=247 ms, Sollwert=37 %
+t=720 ms, Empfang=463 ms, gültig=1, Alter=257 ms, Sollwert=0 %
+t=770 ms, Empfang=763 ms, gültig=1, Alter=7 ms, Sollwert=37 %
+t=800 ms, Empfang=763 ms, gültig=1, Alter=37 ms, Sollwert=37 %
+t=870 ms, Empfang=863 ms, gültig=0, Alter=7 ms, Sollwert=0 %

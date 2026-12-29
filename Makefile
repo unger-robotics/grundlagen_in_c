@@ -1,103 +1,181 @@
-# ju -- 17-Jun-26 -- Makefile
-# macOS (Apple Clang) -- Build der C/C++-Grundlagenbeispiele
-#
-# Verwendung:
-#   make              alle Beispiele bauen (Ausgabe nach bin/)
-#   make run-array    Beispiel bauen und ausfuehren (z. B. bin/array)
-#   make debug-array  Beispiel unter lldb ausfuehren (Auto-Backtrace bei Absturz)
-#   make clean        bin/ entfernen
-#
-# Quellen werden automatisch erkannt (src/c/*.c, src/cpp/*.cpp) --
-# neue Dateien einfach dort ablegen, keine Liste pflegen.
-
-CC       ?= cc          # Apple Clang (gcc ist hierauf nur ein Alias)
-CXX      ?= c++         # Apple Clang++ (g++ ist hierauf nur ein Alias)
-EXTRA_WARN ?=          # zusaetzliche Warn-Flags, z. B. in der CI: make EXTRA_WARN=-Werror
-WARN     := -Wall -Wextra -Wno-missing-field-initializers $(EXTRA_WARN)
-CFLAGS   := -std=c23   $(WARN) -g -O0
-CXXFLAGS := -std=c++23 $(WARN) -g -O0
-CPPFLAGS := -Iinclude
-LIB      := src/funktionen.c
-
-# Optionaler Sanitizer, standardmaessig aus.
-#   make SANITIZE=address,undefined   -> Speicher-/UB-Checks (z. B. fuer make test)
-# -fsanitize in den (C|CXX)FLAGS wirkt bei diesen Ein-Schritt-Builds zugleich beim Linken.
+# ju -- 29-Dez-26 -- Makefile
+# GNU Make 3.81 oder neuer. "make lernen" startet CAN-01.
+CC       ?= cc
+CXX      ?= c++
+C_STD    ?= c17
+CXX_STD  ?= c++17
 SANITIZE ?=
-ifneq ($(SANITIZE),)
-SAN      := -fsanitize=$(SANITIZE) -fno-omit-frame-pointer
-CFLAGS   += $(SAN)
-CXXFLAGS += $(SAN)
-endif
-
-# macOS-SDK ermitteln und mitgeben -- robust, falls CC/CXX das Sysroot
-# nicht selbst setzen (z. B. wenn CC auf das rohe clang-Binary zeigt).
-SDKROOT  := $(shell xcrun --show-sdk-path 2>/dev/null)
+EXTRA_WARN ?= -Werror
+WARN := -Wall -Wextra -Wpedantic -Wconversion $(EXTRA_WARN)
+CPPFLAGS += -Iinclude
+SDKROOT := $(shell xcrun --show-sdk-path 2>/dev/null)
 ifneq ($(SDKROOT),)
 CPPFLAGS += -isysroot $(SDKROOT)
 endif
 
-C_SRCS   := $(wildcard src/c/*.c)
-CPP_SRCS := $(wildcard src/cpp/*.cpp)
-BINS     := $(patsubst src/c/%.c,bin/%,$(C_SRCS)) \
-            $(patsubst src/cpp/%.cpp,bin/%,$(CPP_SRCS))
+# Der Grundstand behält die bekannten Pfade bin/array usw.
+# Andere Sprachstände und instrumentierte Programme dürfen ihn nicht überschreiben.
+PROFILE := $(C_STD)-$(CXX_STD)
+ifneq ($(SANITIZE),)
+PROFILE := $(PROFILE)-$(SANITIZE)
+SAN := -fsanitize=$(SANITIZE) -fno-sanitize-recover=all -fno-omit-frame-pointer
+endif
+BIN := $(if $(filter c17-c++17,$(PROFILE)),bin,bin/$(PROFILE))
+CFLAGS   += -std=$(C_STD) $(WARN) -g -O0 $(SAN)
+CXXFLAGS += -std=$(CXX_STD) $(WARN) -g -O0 $(SAN)
+
+C_BINS   := $(patsubst src/c/%.c,$(BIN)/%,$(wildcard src/c/*.c))
+CPP_BINS := $(patsubst src/cpp/%.cpp,$(BIN)/%,$(wildcard src/cpp/*.cpp))
+C_TESTS  := $(addprefix $(BIN)/,test_can01 test_can_decode test_ring_buffer test_median_filter)
+CPP_TESTS := $(BIN)/test_odometry
+BINS     := $(C_BINS) $(CPP_BINS) $(C_TESTS) $(CPP_TESTS)
+ifneq ($(words $(BINS)),$(words $(sort $(BINS))))
+$(error Gleicher Programmname in mehreren Quellen. Bitte eindeutige Dateinamen wählen)
+endif
 
 all: $(BINS)
 
-bin:
-	mkdir -p bin
+$(BIN):
+	mkdir -p "$@"
 
-# C-Programme: gemeinsame Bibliothek mitlinken
-bin/%: src/c/%.c $(LIB) include/funktionen.h | bin
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $< $(LIB)
+# Nur die Programme mit gemeinsamem Code bekommen die jeweiligen Module.
+$(BIN)/rekursion $(BIN)/test-bibliothek: src/funktionen.c include/funktionen.h
+$(BIN)/verkettete-liste $(BIN)/test-speicher: src/liste.c include/liste.h
+$(BIN)/can01_demo $(BIN)/test_can01: src/can01.c include/can01.h
+$(BIN)/test_ring_buffer: src/ring_buffer.c include/ring_buffer.h
+$(BIN)/test_can_decode: src/can01.c include/can01.h
+$(BIN)/sensor_demo $(BIN)/test_median_filter: src/can01.c include/can01.h \
+  src/ring_buffer.c include/ring_buffer.h src/median_filter.c include/median_filter.h
+$(BIN)/odometry_demo $(BIN)/test_odometry: src/odometry.cpp include/odometry.hpp
 
-# C++-Programme: eigenstaendig (nutzen die Bibliothek nicht)
-bin/%: src/cpp/%.cpp | bin
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $<
+# Der C++-Build nutzt den gleichen, als C übersetzten Decoder wie die C-Programme.
+$(BIN)/sensor_demo $(BIN)/odometry_demo $(BIN)/test_can_decode \
+$(BIN)/test_median_filter $(BIN)/test_odometry: $(BIN)/can_decode.o include/can_decode.h include/can01.h
+$(BIN)/can_decode.o: src/can_decode.c include/can_decode.h include/can01.h Makefile | $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o "$@"
 
-# Komfort: bauen und ausfuehren, z. B. `make run-zeiger`
-run-%: bin/%
+$(C_BINS): $(BIN)/%: src/c/%.c
+$(CPP_BINS): $(BIN)/%: src/cpp/%.cpp
+$(C_TESTS): $(BIN)/%: tests/%.c
+$(CPP_TESTS): $(BIN)/%: tests/%.cpp
+$(filter-out $(BIN)/test_can01,$(C_TESTS)) $(CPP_TESTS): tests/cases.h
+
+$(C_BINS) $(C_TESTS): Makefile | $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(filter %.c %.o,$^) -o "$@"
+
+$(CPP_BINS) $(CPP_TESTS): Makefile | $(BIN)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp %.o,$^) -o "$@"
+
+run-%: $(BIN)/%
 	./$<
 
-# Komfort: unter lldb ausfuehren; bei Absturz automatisch Backtrace,
-# z. B. `make debug-zeiger`. --batch laeuft ohne manuelle Eingabe; bei sauberem
-# Lauf wie run-%, sonst gibt -k 'bt all' (nur im Crash-Fall) den Backtrace aus.
-# Nutzt die vorhandenen -g -O0-Binaries. Hinweis: lldb liefert auch nach einem
-# Absturz Exit 0 -- ein Crash schlaegt make also nicht fehl (anders als bei test).
-debug-%: bin/%
+debug-%: $(BIN)/%
 	lldb --batch -o run -k 'bt all' -k quit ./$<
 
-# Selbsttests bauen und ausfuehren (Exit != 0 = Test fehlgeschlagen).
-# Fuer echte Speicherpruefung: make clean && make SANITIZE=address,undefined test
-TESTBINS := bin/test-bibliothek bin/test-speicher
-test: $(TESTBINS)
-	@for t in $(TESTBINS); do echo "== $$t =="; "./$$t" || exit 1; done
-	@echo "Alle Selbsttests bestanden."
+run-can01: run-can01_demo
+run-sensoren: run-sensor_demo
+run-odometrie: run-odometry_demo
+lernen: test-can01
+export FALL
+test-can01: $(BIN)/test_can01
+	@echo "CAN-01 ($(C_STD))"
+	@"./$<" $(if $(FALL),"$$FALL")
 
-# Soll-Ist-Vergleich fuer Beispiele ohne Selbsttest: jedes Programm mit einer
-# Datei tests/erwartet/<name>.txt laeuft in einem leeren Temp-Ordner (stdin
-# /dev/null); seine Ausgabe auf stdout muss der Datei Byte fuer Byte gleichen.
-# Ohne Soll-Datei bleiben Programme mit wechselnder Ausgabe (Adressen: array, zeiger).
-# Neue Soll-Datei: make erwartet-<name>, danach die Datei von Hand pruefen.
-ERWARTET      := $(wildcard tests/erwartet/*.txt)
-VERGLEICHBINS := $(patsubst tests/erwartet/%.txt,bin/%,$(ERWARTET))
-vergleich: $(VERGLEICHBINS)
-	@tmp=$$(mktemp -d); fehler=0; \
-	for e in $(ERWARTET); do \
-	  n=$$(basename "$$e" .txt); \
-	  if (cd "$$tmp" && "$(CURDIR)/bin/$$n" </dev/null >"$$n.ist") \
-	     && diff -u "$$e" "$$tmp/$$n.ist"; then echo "ok    $$n"; \
-	  else echo "FEHLER $$n"; fehler=1; fi; \
-	done; rm -rf "$$tmp"; \
-	if [ $$fehler -ne 0 ]; then echo "Soll-Ist-Vergleich fehlgeschlagen."; exit 1; fi; \
-	echo "Soll-Ist-Vergleich bestanden ($(words $(ERWARTET)) Programme)."
+test-can-decode: $(BIN)/test_can_decode
+test-ringpuffer: $(BIN)/test_ring_buffer
+test-median: $(BIN)/test_median_filter
+test-odometrie: $(BIN)/test_odometry
+TESTS2 := test-can-decode test-ringpuffer test-median test-odometrie
+$(TESTS2):
+	@"./$<" $(if $(FALL),"$$FALL")
 
-erwartet-%: bin/%
-	@mkdir -p tests/erwartet
-	@tmp=$$(mktemp -d); (cd "$$tmp" && "$(CURDIR)/$<" </dev/null) >"tests/erwartet/$*.txt"; \
-	rc=$$?; rm -rf "$$tmp"; exit $$rc
-	@echo "tests/erwartet/$*.txt geschrieben -- Inhalt pruefen, bevor er Soll wird."
+# Bei einem Einzelfall nur das zugehörige Prüfprogramm aufrufen.
+ifeq ($(strip $(FALL)),)
+lernen2: $(TESTS2)
+else ifneq ($(filter D%,$(FALL)),)
+lernen2: test-can-decode
+else ifneq ($(filter R%,$(FALL)),)
+lernen2: test-ringpuffer
+else ifneq ($(filter M%,$(FALL)),)
+lernen2: test-median
+else ifneq ($(filter O%,$(FALL)),)
+lernen2: test-odometrie
+else
+lernen2:
+	@echo "Unbekannter Testfall. Erlaubt sind D, R, M und O mit Fallnummer." >&2; exit 2
+endif
+
+# Die Gesamtprüfung führt die neuen Gruppen immer vollständig aus.
+test-c: test-can01 $(C_TESTS) $(BIN)/test-bibliothek $(BIN)/test-speicher $(BIN)/datei-io
+	@./$(BIN)/test_can_decode
+	@./$(BIN)/test_ring_buffer
+	@./$(BIN)/test_median_filter
+	@./$(BIN)/test-bibliothek
+	@./$(BIN)/test-speicher
+	@sh tests/test_datei.sh "$(CURDIR)/$(BIN)/datei-io"
+
+test-cpp: $(CPP_TESTS) $(BIN)/class-person-v02 $(BIN)/vererbung
+	@./$(BIN)/test_odometry
+	@sh tests/test_datei.sh "$(CURDIR)/$(BIN)/class-person-v02"
+	@./$(BIN)/vererbung
+
+test: test-c test-cpp
+	@echo "Selbsttests und Dateiprüfungen bestanden."
+
+# Je Sollausgabe ein eigener temporärer Ordner, auch bei parallelem Make.
+SOLL := $(basename $(notdir $(wildcard tests/erwartet/*.txt)))
+vergleich: $(addprefix vergleich-,$(SOLL))
+	@echo "Soll-Ist-Vergleich bestanden ($(words $(SOLL)) Programme)."
+
+vergleich-%: $(BIN)/% tests/erwartet/%.txt
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  (cd "$$tmp" && "$(CURDIR)/$<" </dev/null >ausgabe); \
+	  diff -u "tests/erwartet/$*.txt" "$$tmp/ausgabe"
+
+erwartet-%: $(BIN)/%
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  (cd "$$tmp" && "$(CURDIR)/$<" </dev/null >ausgabe); \
+	  cp "$$tmp/ausgabe" "tests/erwartet/$*.txt"; \
+	  echo "tests/erwartet/$*.txt geschrieben. Inhalt von Hand prüfen."
+
+# Programme ohne Sollausgabe und ohne eigenen Test ebenfalls starten.
+REST := $(filter-out $(addprefix $(BIN)/,$(SOLL) test-bibliothek test-speicher class-person-v02) $(C_TESTS) $(CPP_TESTS),$(BINS))
+check: all test vergleich
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  cd "$$tmp"; for prog in $(REST); do "$(CURDIR)/$$prog" </dev/null >/dev/null; done
+	@echo "$(words $(BINS)) Programme erfolgreich gestartet ($(PROFILE))."
+
+matrix:
+	$(MAKE) check C_STD=c17 CXX_STD=c++17
+	$(MAKE) check C_STD=c23 CXX_STD=c++20
+	$(MAKE) check C_STD=c23 CXX_STD=c++23
+
+asan:
+	$(MAKE) check SANITIZE=address,undefined
+
+FORMAT_FILES := $(wildcard include/*.h include/*.hpp src/*.c src/*.cpp \
+  src/c/*.c src/cpp/*.cpp tests/*.h tests/*.c tests/*.cpp)
+CLANG_TIDY ?= $(or $(shell command -v clang-tidy),$(firstword $(wildcard /opt/homebrew/opt/llvm/bin/clang-tidy /usr/local/opt/llvm/bin/clang-tidy)),clang-tidy)
+
+format-check:
+	clang-format --dry-run --Werror $(FORMAT_FILES)
+
+namen:
+	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
+	  src/can01.c src/can_decode.c src/ring_buffer.c src/median_filter.c src/liste.c \
+	  src/c/can01_demo.c src/c/sensor_demo.c tests/test_*.c -- -std=c17 $(CPPFLAGS)
+	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
+	  src/odometry.cpp src/cpp/odometry_demo.cpp tests/test_odometry.cpp -- -std=c++17 $(CPPFLAGS)
+
+doku:
+	@mkdir -p bin/doxygen
+	doxygen tests/konventionen/Doxyfile
+
+konventionen: format-check namen doku
 
 clean:
 	rm -rf bin
 
-.PHONY: all clean test vergleich
+.PHONY: all clean run-can01 lernen test-can01 test-c test-cpp test vergleich check matrix asan
+.PHONY: lernen2 $(TESTS2) run-sensoren run-odometrie
+.PHONY: format-check namen doku konventionen

@@ -7,7 +7,6 @@
   liegt am Anfang, hat also Abstand 0.
 */
 #include <stdio.h>
-//#include "funktionen.h" // eig. Bibliothek (hier nicht genutzt)
 int main(void) {
   // Array - Variablenketten
   printf("Array - Variablenketten\n");
@@ -26,6 +25,6 @@ int main(void) {
 
   // Der Array-Name allein steht fuer die Adresse des ERSTEN Elements
   // (gleichbedeutend mit &iArray[0]). So werden Arrays auch an Funktionen uebergeben.
-  printf("%p (Adresse des 1. Elements)\n", iArray);
+  printf("%p (Adresse des 1. Elements)\n", (void *)iArray);
   return 0;
 }

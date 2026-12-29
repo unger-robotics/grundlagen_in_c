@@ -1,34 +1,26 @@
-// ju -- 6-Jan-19  -- class-led.cpp
+// ju -- 6-Jan-19 -- class-led.cpp
 #include <iostream>
-#include <iomanip>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-//#include "funktionen.h" // eig. Bibliothek
-using namespace std;
-class Led { // Klassenname
-private:
-  int zustand;
+#include <string>
 
+class Led {
 public:
-  char name[20];
-  int color;
-  bool state;
-  void switch_(bool state) { zustand = state; }
-  int ausgabe_switch_() { return zustand; }
-};
-#define GREEN 1;
-#define RED 2;
-int main() {
-  class Led led1;
-  // Zufriff led1
-  strcpy(led1.name, "led1");
-  led1.color = GREEN; // GREEN o. RED
-  led1.switch_(true); // true o. false
+  std::string name;
+  int color = 0;
 
-  // Ausgabe
-  cout << fixed << setprecision(1) << "Name: " << led1.name << " - "
-       << "Color: " << led1.color << " - "
-       << "State: " << led1.ausgabe_switch_() << endl;
+  void set_active(bool is_active) { is_active_ = is_active; }
+  bool is_active() const { return is_active_; }
+
+private:
+  bool is_active_ = false;
+};
+
+int main() {
+  constexpr int green = 1;
+  Led led;
+  led.name = "led1";
+  led.color = green;
+  led.set_active(true);
+  std::cout << "Name: " << led.name << " - Color: " << led.color << " - State: " << led.is_active()
+            << '\n';
   return 0;
 }

@@ -7,7 +7,7 @@ int main(void) {
   int n = 5;
 
   // Speicher fuer n ints zur Laufzeit anfordern
-  int *feld = malloc(n * sizeof(int));
+  int *feld = malloc((size_t)n * sizeof(int));
   if (feld == NULL) {
     fprintf(stderr, "Speicher konnte nicht reserviert werden\n");
     return 1;
@@ -22,7 +22,7 @@ int main(void) {
 
   // Feld vergroessern -- realloc behaelt die bisherigen Werte
   n = 8;
-  int *groesser = realloc(feld, n * sizeof(int));
+  int *groesser = realloc(feld, (size_t)n * sizeof(int));
   if (groesser == NULL) {
     free(feld);
     fprintf(stderr, "realloc fehlgeschlagen\n");

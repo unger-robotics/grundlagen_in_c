@@ -1,59 +1,38 @@
-# CLAUDE.md
+# Grundlagen in C · Hinweise zur Entwicklung
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+[README](README.md) und [Lernweg](docs/lernweg.md) beschreiben die lokalen Übungen. Das Projekt verwendet GNU Make und Apple Clang. Das Makefile ermittelt unter macOS das SDK über `xcrun`.
 
-## Was dieses Repo ist
+## Aufbau
 
-Lern-/Übungssammlung zu C- und C++-Grundlagen ("Grundlagen in C"), entwickelt für **macOS** (Apple Clang). Es ist **keine** zusammenhängende Anwendung: Jede `.c`-/`.cpp`-Datei ist ein eigenständiges Programm mit eigener `main()` und behandelt genau ein Thema. Themen sind voneinander unabhängig — eine Änderung an einer Datei betrifft die anderen nicht.
+- Jede Datei direkt unter `src/c/` oder `src/cpp/` hat eine eigene `main`. Make erkennt sie automatisch. Der Name ohne Endung muss über beide Sprachen hinweg eindeutig sein.
+- Eigenständige Module liegen unter `src/` mit ihrer öffentlichen Schnittstelle in `include/`. Die benötigten Quelltexte und Header werden den Programmen im Makefile zugeordnet. C-Module als C übersetzen und die C-Sprachbindung in den Headern erhalten.
+- [CAN-01](src/can01.c) verarbeitet simulierte Daten. Die [Zeitdemo](src/c/can01_demo.c) und die [Tests](tests/test_can01.c) benutzen dieselbe Implementierung. Das [Zeitmodell](include/can01.h) leitet den Timeout aus dem Sendezyklus von `0x110`, der Reserve für Jitter, einem tolerierten Ausfall und dem Prüftakt ab. Die [Anforderung](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) legt Grenzwerte und erwartete Ergebnisse fest.
+- `src/funktionen.c` stellt die Rechenbeispiele bereit. Die Programme `verkettete-liste` und `test-speicher` nutzen beide `src/liste.c`.
+- Die [Sensordemo](src/c/sensor_demo.c) trennt den gleitenden Median für die Anzeige vom Rohwert für CAN-01. Beide Demos verwenden denselben [C-Decoder](src/can_decode.c) für `0x110` und `0x210`. Die [Odometrie](src/odometry.cpp) trennt lokale Impulsdifferenzen von den bereits kalibrierten CAN-Drehzahlen. Die [AMR-Unterlagen](docs/amr-abgleich.md) belegen Kennungen und Fahrparameter. Demo-Eingaben, Timeout und Abstandsgrenze sind Festlegungen der Übung.
 
-## Struktur
-
-```
-include/funktionen.h   # gemeinsame Mini-Bibliothek (Deklarationen, extern "C"-Guard)
-src/funktionen.c       # Implementierung der Bibliothek (kein eigenes main)
-src/c/*.c              # C-Beispielprogramme
-src/cpp/*.cpp          # C++-Beispielprogramme
-bin/                   # Build-Ausgabe (erzeugt, gitignored)
-```
-
-## Build & Run
+## Prüfungen
 
 ```sh
-make                 # baut alle Beispiele nach bin/
-make run-array       # ein Beispiel bauen und ausführen (Muster: run-<name>)
-make debug-array     # Beispiel unter lldb ausführen, Auto-Backtrace bei Absturz
-./bin/zeiger         # gebautes Programm direkt starten
-make test            # Selbsttests bauen + ausführen (Exit != 0 = fehlgeschlagen)
-make vergleich       # Ausgaben gegen tests/erwartet/<name>.txt prüfen (Soll-Ist)
-make erwartet-rekursion  # Soll-Datei für ein Beispiel (neu) schreiben -- danach von Hand prüfen
-make clean           # bin/ entfernen
+make lernen FALL=T06
+make run-can01
+make lernen2
+make run-sensoren
+make run-odometrie
+make check
+make konventionen
+make matrix
+make asan
 ```
 
-```sh
-make EXTRA_WARN=-Werror              # warnungsfrei bauen wie in der CI (Warnung = Fehler)
-make clean && make SANITIZE=address,undefined test   # Selbsttests unter ASan/UBSan
-```
+Die Grundstände sind C17 und C++17. `make matrix` ergänzt C23 mit C++20 und C++23. Die Grundprogramme liegen direkt unter `bin/`, weitere Profile in Unterordnern. `make run-array` führt ein Programm aus, `make debug-array` startet LLDB. `make clean` entfernt die Build-Ausgaben.
 
-- **Quellen werden automatisch erkannt** (`$(wildcard src/c/*.c)` / `src/cpp/*.cpp`) — es gibt **keine** von Hand zu pflegende `TARGETS`-Liste mehr. Neue Datei in `src/c/` oder `src/cpp/` ablegen genügt; der Binärname ist der Dateiname ohne Endung.
-- C: `cc -std=c23`, C++: `c++ -std=c++23` (`cc`/`c++` sind auf macOS Apple Clang; per `CC`/`CXX` überschreibbar).
-- Das Makefile ermittelt das macOS-SDK via `xcrun --show-sdk-path` und gibt es als `-isysroot` mit — nötig, falls `CC`/`CXX` auf das rohe `clang`-Binary zeigen (findet sonst `stdio.h` nicht).
-- **Nur C-Programme** linken `src/funktionen.c` mit; C++-Programme sind eigenständig.
-- Es gibt **kein Testframework**, aber einen einfachen `make test`-Lauf. Selbsttests sind `src/c/test-*.c` (aktuell `test-bibliothek.c` = Bibliothekslogik, `test-speicher.c` = malloc/realloc/free + Liste + Puffer, sinnvoll unter `SANITIZE`). Konvention pro Testdatei: ein `static void pruefe(name, erwartet, erhalten)`-Helfer, der Fehler zählt; `main` gibt am Ende `return fehler != 0` zurück (Exit 0 = alle bestanden). Zusätzlich prüfen sich manche Beispiele selbst (z. B. `src/cpp/class-person-v02.cpp` vergleicht seine Ausgabe mit einem Erwartungs-String, sonst `return 1`).
-- **Soll-Ist-Vergleich:** `make vergleich` läuft auch in der CI. Wer die Ausgabe eines Beispiels ändert, schreibt die Soll-Datei mit `make erwartet-<name>` neu und prüft den Inhalt. Ein neues Beispiel mit fester Ausgabe bekommt eine Soll-Datei; Programme mit Adressen, Zeit oder Zufall (`array`, `zeiger`) bleiben ohne.
-- **Achtung:** Die von `make test` ausgeführte Liste `TESTBINS` im `Makefile` wird — anders als die auto-erkannten Quellen — **von Hand** gepflegt. Eine neue `test-*.c` baut zwar automatisch mit, läuft aber erst bei `make test` mit, wenn sie dort eingetragen ist.
+`make test` bündelt die C- und C++-Tests. Neue Selbsttests in die betreffenden Make-Ziele aufnehmen. Ein fehlgeschlagener Test beendet das Programm mit einem Fehlerstatus. Für feste Ausgaben dient `make vergleich`. Nach `make erwartet-<name>` jede neue Soll-Datei von Hand prüfen. Adressen in `array` und `zeiger` wechseln pro Lauf.
 
-## Die "Bibliothek"
+`class-person-v02` und `datei-io` schreiben `personen.txt` und `zahlen.txt` in den Arbeitsordner. Die automatisierten Prüfungen benutzen temporäre Ordner. Generierte Dateien sind von Git ausgenommen. Siehe [Testleitfaden](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md).
 
-`include/funktionen.h` / `src/funktionen.c` ist die einzige gemeinsam genutzte Einheit: kleine Mathe-Hilfsfunktionen (`fac`, `quersumme`, `quadriere`, `drittePotenz`, `potenziere`). Der Header nutzt Include-Guard (`BIB_H`) und einen `extern "C"`-Block, damit er auch aus C++ verwendbar ist. Neue gemeinsame Funktionen gehören hierher (Deklaration in `.h`, Definition in `.c`).
+## Stil
 
-## Laufzeit-Artefakte
-
-Einige Beispiele schreiben Dateien ins aktuelle Verzeichnis: `class-person-v02.cpp` → `personen.txt`, `datei-io.c` → `zahlen.txt`. Beide sind in `.gitignore` und sollten nicht committet werden.
-
-## Stil-Konventionen (durchgängig im Repo)
-
-- Kopfzeile pro Datei: `// ju -- <Datum> -- <dateiname>`.
-- Einrückung 2 Leerzeichen, **niemals Tabs**; Codierung UTF-8, Zeilenende LF.
-- Formatierung ist per `.clang-format` festgelegt (LLVM-Basis, `IndentWidth: 2`, `UseTab: Never`, `ColumnLimit: 100`, `ReflowComments: false`, `SortIncludes: false`). Vor dem Commit formatieren: `clang-format -i <datei>` (oder alle: `find src include \( -name '*.c' -o -name '*.cpp' -o -name '*.h' \) -print0 | xargs -0 clang-format -i`). Die CI prüft den Stil mit `clang-format --dry-run --Werror` (clang-format 22) — Abweichungen lassen sie fehlschlagen. Kommentare werden bewusst nicht umgebrochen, daher dort auf trailing whitespace selbst achten.
-- Kommentare und Bezeichner auf Deutsch. Umlaute im **Code/Kommentaren** sind ok; in neuen Beispielen werden sie der Portabilität halber teils als `ae/oe/ue` geschrieben — am Stil der umgebenden Datei orientieren. Umlaute niemals in bestehenden Texten durch ASCII ersetzen.
-- Build muss warnungsfrei bleiben. Das Makefile nutzt `-Wall -Wextra -Wno-missing-field-initializers` (letzteres erlaubt bewusst partielle Struct-Initialisierung, z. B. in `struct-led.c`).
+- Kopfzeile `// ju -- <Datum> -- <dateiname>`, UTF-8 und LF beibehalten. C und C++ mit zwei Leerzeichen gemäß [.clang-format](.clang-format) einrücken. Make-Rezepte verwenden Tabs.
+- Bestehende Lernnamen erhalten. Neue Fachmodule folgen den [Namensregeln](docs/konventionen/namenskonventionen_fahrzeugtechnik_robotik.md) mit Modulpräfixen, Einheiten und englischen Fachbegriffen. Deutsche Kommentare und Umlaute beibehalten.
+- Öffentliche Verträge nach den [Kommentarregeln](docs/konventionen/kommentar_konventionen_fahrzeugtechnik_robotik.md) am Header dokumentieren. Begründungen stehen bei der Entscheidung im Code.
+- Warnungsfrei bauen. `make format-check` prüft auch die Testquellen. `make namen` prüft die neuen C- und C++-Module und `make doku` alle öffentlichen Header.

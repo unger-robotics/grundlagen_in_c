@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <limits.h>
 #include <math.h>
-#include "funktionen.h" // eig. Bibliothek
 int main(void) {
   // Datentypen
   printf("Datentypen\n");

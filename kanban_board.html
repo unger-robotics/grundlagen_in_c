@@ -494,7 +494,7 @@
     "use strict";
 
     var STORAGE_KEY = "kanban_grundlagen_in_c";
-    var SCHEMA_VERSION = 1;
+    var SCHEMA_VERSION = 5;
 
     // Spalten (Status) in fester Reihenfolge.
     var STATI = [
@@ -511,6 +511,8 @@
       { key: "strukturen", name: "Strukturierte Typen", farbe: "#7c3aed" },
       { key: "c-fortg", name: "Fortgeschrittenes C", farbe: "#db2777" },
       { key: "algorithmen", name: "Algorithmen & Datenstrukturen", farbe: "#ea580c" },
+      { key: "can01", name: "Fahrzeugtechnik · CAN-01", farbe: "#0f766e" },
+      { key: "messwerte", name: "CAN, Filter und Odometrie", farbe: "#1d4ed8" },
       { key: "cpp-basis", name: "C++ Grundlagen", farbe: "#16a34a" },
       { key: "cpp-fortg", name: "C++ Fortgeschritten", farbe: "#0d9488" },
       { key: "tests", name: "Tests & Validierung", farbe: "#65748b" }
@@ -534,7 +536,25 @@
       };
     }
 
-    // Vorbefuellte Daten (31 Codedateien des Repos + SMART-Beispiel + Start-ToDos).
+    // Diese beiden Übungen ergänzen auch bereits gespeicherte Boards der Version 1.
+    function can01Cards() {
+      return [
+        k("src/c/can01_demo.c", "C", "can01", "Mittel", false, "CAN-01 · Empfang, Datenalter und Sollwert im Zeitverlauf"),
+        k("tests/test_can01.c", "C", "can01", "Mittel", true, "CAN-01 · Freigabe, Jitter und Telegrammausfälle")
+      ];
+    }
+
+    function iteration2Cards() {
+      return [
+        k("tests/test_can_decode.c", "C", "messwerte", "Mittel", true, "D01–D10 · CAN-Kennung, Float32, Messbereich und Echoausfall"),
+        k("tests/test_ring_buffer.c", "C", "messwerte", "Mittel", true, "R01–R05 · Ringpuffer und zeitliche Reihenfolge"),
+        k("tests/test_median_filter.c", "C", "messwerte", "Mittel", true, "M01–M07 · Median, Empfangslücke und Neustart"),
+        k("src/c/sensor_demo.c", "C", "messwerte", "Mittel", false, "Abstand · Rohwert und Anzeige im Zeitverlauf"),
+        k("tests/test_odometry.cpp", "C++", "messwerte", "Fortgeschritten", true, "O01–O12 · AMR-Kalibrierung, Radwege und Kreisbögen"),
+        k("src/cpp/odometry_demo.cpp", "C++", "messwerte", "Fortgeschritten", false, "AMR-Odometrie aus Encodern und CAN-Drehzahlen")
+      ];
+    }
+
     function makeSeed() {
       return {
         schemaVersion: SCHEMA_VERSION,
@@ -577,11 +597,11 @@
           // --- C++ Fortgeschritten ---
           k("src/cpp/class-person-v02.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Initialisierungsliste, polymorphe Ausgabe; prueft sich selbst"),
           k("src/cpp/stl-vector.cpp", "C++", "cpp-fortg", "Fortgeschritten", false, "std::vector + <algorithm> (sort, find), range-based for"),
-          k("src/cpp/vererbung.cpp", "C++", "cpp-fortg", "Fortgeschritten", false, "Vererbung & Polymorphie: virtuelle Funktionen, override")
-        ],
+          k("src/cpp/vererbung.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Vererbung & Polymorphie: virtuelle Funktionen, override")
+        ].concat(can01Cards(), iteration2Cards()),
         smart: {
-          specific: "Ich arbeite alle 31 Programme des Repos durch: bauen, ausfuehren, den Code Zeile fuer Zeile verstehen.",
-          measurable: "Pro Datei eine Karte in 'Erledigt'; beide Selbsttests laufen gruen (make test).",
+          specific: "Ich arbeite die Grundlagen durch und begründe die Freigabe in CAN-01.",
+          measurable: "Ich kann T03 und T06 erklären und alle Prüfungen mit make check bestehen.",
           achievable: "Etwa 3 Programme pro Lernsitzung, entlang der Roadmap-Reihenfolge.",
           relevant: "Solides C-/C++-Fundament fuer eigene Projekte und das Verstaendnis der CI.",
           timebound: "Abschluss aller Karten bis in vier Wochen (Zieldatum hier eintragen)."
@@ -589,8 +609,8 @@
         todos: [
           { id: "t-build", text: "make lokal lauffaehig machen (warnungsfrei mit -Werror)", erledigt: false },
           { id: "t-readme", text: "README.md lesen und Projektstruktur verstehen", erledigt: false },
-          { id: "t-test", text: "make test ausfuehren — beide Selbsttests gruen", erledigt: false },
-          { id: "t-san", text: "make clean && make SANITIZE=address,undefined test laufen lassen", erledigt: false },
+          { id: "t-test", text: "make lernen, make lernen2 und make check ausführen", erledigt: false },
+          { id: "t-san", text: "make asan laufen lassen", erledigt: false },
           { id: "t-ci", text: ".github/workflows/build.yml verstehen (Format + Build + Sanitizer)", erledigt: false }
         ]
       };
@@ -604,7 +624,37 @@
         var raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (parsed && parsed.cards) return parsed;
+          if (parsed && Array.isArray(parsed.cards)) {
+            if (parsed.schemaVersion === 1 || parsed.schemaVersion === 2) {
+              // Nur neu hinzugekommene Karten ergänzen. Eigene Löschungen bleiben wirksam.
+              var additions = parsed.schemaVersion === 1 ? can01Cards() : [];
+              additions.concat(iteration2Cards()).forEach(function (neu) {
+                var vorhanden = parsed.cards.some(function (alt) {
+                  return alt.id === neu.id || alt.datei === neu.datei;
+                });
+                if (!vorhanden) parsed.cards.push(neu);
+              });
+            }
+            if ([1, 2, 3, 4].includes(parsed.schemaVersion)) {
+              // Nur die unveränderten Standardtexte an das AMR-Format anpassen.
+              var bisher = {
+                "tests/test_can01.c": "CAN-01 · 18 Fälle zur Freigabe mit Abstands- und Zeitgrenze",
+                "tests/test_median_filter.c": "M01–M06 · Median, Anlauf und Sensorausfall",
+                "tests/test_can_decode.c": "D01–D09 · Kennung, Länge, Bytefolge und Vorzeichen",
+                "tests/test_odometry.cpp": "O01–O09 · Radwege und Kreisbögen",
+                "src/cpp/odometry_demo.cpp": "Vom Radtelegramm zur Lage des Roboters"
+              };
+              can01Cards().concat(iteration2Cards()).forEach(function (neu) {
+                if (!bisher[neu.datei]) return;
+                var karte = parsed.cards.find(function (alt) {
+                  return alt.id === neu.id && alt.datei === neu.datei;
+                });
+                if (karte && karte.thema === bisher[neu.datei]) karte.thema = neu.thema;
+              });
+              parsed.schemaVersion = SCHEMA_VERSION;
+            }
+            return parsed;
+          }
         }
       } catch (e) { /* faellt unten auf SEED zurueck */ }
       return makeSeed();
@@ -649,6 +699,14 @@
     }
 
     function makeBefehl(card) {
+      if (card.datei === "tests/test_can01.c") return "make lernen    # einzeln mit FALL=T06";
+      if (card.datei === "src/c/can01_demo.c") return "make run-can01";
+      if (card.datei === "tests/test_can_decode.c") return "make test-can-decode";
+      if (card.datei === "tests/test_ring_buffer.c") return "make test-ringpuffer";
+      if (card.datei === "tests/test_median_filter.c") return "make test-median";
+      if (card.datei === "tests/test_odometry.cpp") return "make test-odometrie";
+      if (card.datei === "src/c/sensor_demo.c") return "make run-sensoren";
+      if (card.datei === "src/cpp/odometry_demo.cpp") return "make run-odometrie";
       if (card.gruppe === "tests") return "make test";
       return "make run-" + basisName(card.datei) + "    # bzw. make debug-" + basisName(card.datei);
     }

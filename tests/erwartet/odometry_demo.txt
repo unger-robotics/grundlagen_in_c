@@ -1,0 +1,5 @@
+Encoder L/R 7486/7472 Ticks | x=2.063084 m, y=0.000000 m, Gierwinkel=0.000000 rad
+CAN 0 bis 80 ms, L/R 5.000000/5.000000 rad/s | x=0.013134 m, y=0.000000 m, Gierwinkel=0.000000 rad
+CAN 80 bis 160 ms, L/R -2.000000/2.000000 rad/s | x=0.013134 m, y=0.000000 m, Gierwinkel=0.059029 rad
+CAN 160 bis 240 ms, L/R 5.000000/5.000000 rad/s | x=0.026245 m, y=0.000775 m, Gierwinkel=0.059029 rad
+CAN 240 bis 320 ms, L/R 0.000000/4.000000 rad/s | x=0.031477 m, y=0.001239 m, Gierwinkel=0.118058 rad

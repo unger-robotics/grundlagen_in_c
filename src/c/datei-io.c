@@ -12,9 +12,16 @@ int main(void) {
     return 1;
   }
   for (int i = 1; i <= 5; i++) {
-    fprintf(aus, "%d %d\n", i, i * i); // Zahl und ihr Quadrat
+    if (fprintf(aus, "%d %d\n", i, i * i) < 0) {
+      perror("Zahlen schreiben");
+      fclose(aus);
+      return 1;
+    }
   }
-  fclose(aus);
+  if (fclose(aus) != 0) {
+    perror("Datei nach dem Schreiben schliessen");
+    return 1;
+  }
   printf("'%s' geschrieben.\n", dateiname);
 
   // --- Lesen ---
@@ -25,9 +32,18 @@ int main(void) {
   }
   int zahl, quadrat;
   printf("Inhalt:\n");
-  while (fscanf(ein, "%d %d", &zahl, &quadrat) == 2) {
+  int gelesen;
+  while ((gelesen = fscanf(ein, "%d %d", &zahl, &quadrat)) == 2) {
     printf("  %d^2 = %d\n", zahl, quadrat);
   }
-  fclose(ein);
+  if (gelesen != EOF || ferror(ein)) {
+    fprintf(stderr, "Fehler beim Lesen der Zahlenpaare.\n");
+    fclose(ein);
+    return 1;
+  }
+  if (fclose(ein) != 0) {
+    perror("Datei nach dem Lesen schliessen");
+    return 1;
+  }
   return 0;
 }

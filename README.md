@@ -1,63 +1,146 @@
-# Grundlagen in C
+# Grundlagen in C und C++ für Fahrzeugtechnik und Robotik
 
-[![build](https://github.com/unger-robotics/grundlagen_in_c/actions/workflows/build.yml/badge.svg)](https://github.com/unger-robotics/grundlagen_in_c/actions/workflows/build.yml)
+Hier lernst du Sprachgrundlagen an kleinen Programmen und wendest sie auf vorbereitete Sensordaten an. Die erste Fachaufgabe **CAN-01** entscheidet in C17, ob ein simulierter Antrieb den angeforderten Sollwert übernehmen darf. In der zweiten Übung dekodierst du zwei CAN-Nachrichten des AMR, filterst Abstände und berechnest die Lage aus Raddrehzahlen oder Encoderimpulsen. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
 
-Eine Lernsammlung kleiner, eigenständiger **C- und C++-Beispielprogramme** zu den
-Grundlagen beider Sprachen. Jede Datei ist ein in sich geschlossenes Programm mit
-eigener `main()` und behandelt genau ein Thema.
+[Schrittweiser Lernweg](docs/lernweg.md) · [Testtabelle](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) · [Lernboard](kanban_board.html)
 
-> Entwickelt und getestet unter **macOS** (Apple Clang). Frühere Windows-/MinGW-
-> und PowerShell-Teile wurden entfernt.
+## Einstieg in CAN-01
 
-## Voraussetzungen
-
-- **Xcode Command Line Tools** (liefern `clang`/`clang++` und `make`):
-  ```sh
-  xcode-select --install
-  ```
-- Optional [Homebrew](https://brew.sh/) für zusätzliche Werkzeuge (z. B. `git`, `gh`).
-
-Prüfen:
-```sh
-cc --version     # Apple Clang
-make --version
-```
-
-## Bauen & Ausführen
-
-Der Build erkennt alle Quellen unter `src/c/` und `src/cpp/` automatisch – es muss
-keine Liste gepflegt werden. Binärdateien landen in `bin/`.
+Im Projektordner mit GNU Make und einem C17-Compiler ausführen. Für die gesamte Sammlung kommt ein C++17-Compiler hinzu. Getestet unter macOS mit Apple Clang und den Xcode Command Line Tools.
 
 ```sh
-make                 # alle Beispiele bauen
-make run-array       # ein Beispiel bauen und sofort ausführen
-make debug-array     # Beispiel unter lldb ausführen (Backtrace bei Absturz)
-./bin/zeiger         # gebautes Programm direkt starten
-make clean           # bin/ wieder entfernen
+make lernen FALL=T12
+make lernen FALL=Z02
+make lernen FALL=T06
+make lernen
+make run-can01
 ```
+
+**CAN-01 sperrt ab 250 ms ohne neue Abstandsnachricht.** Der AMR sendet `0x110` alle 100 ms. Die Übung überbrückt ein ausgefallenes Telegramm und lässt je Intervall 20 ms Verzögerung zu. Dazu kommt ein Prüftakt Reserve. So ergibt sich die [Zeitgrenze](include/can01.h) von `2 × (100 + 20) + 10 = 250 ms`. Die [Messprotokolle und Annahmen](docs/amr-abgleich.md) erklären die Wahl.
+
+| Alter seit dem letzten gültigen Empfang | Beispiel bei 500 mm und 50 % Fahrwunsch | Sollwert |
+| --- | --- | ---: |
+| 100 bis 120 ms | Reguläres Intervall mit möglicher Verzögerung (T09, T10) | 50 % |
+| 200 bis 240 ms | Ein Telegramm fehlt, das folgende kann verspätet eintreffen (T11, T12) | 50 % |
+| 249 ms | Letzte zulässige Millisekunde (Z02) | 50 % |
+| 250 ms und älter | Timeout erreicht (T06, T07, T13) | 0 % |
+
+Ein **ungültiges** Abstandstelegramm sperrt schon beim nächsten Aufruf, auch innerhalb der Frist. Andere CAN-Kennungen verlängern die Frist nicht. Ohne Empfang, bei negativem Alter, bei höchstens 200 mm Abstand oder einem Fahrwunsch außerhalb von 0 bis 100 % bleibt der Sollwert null. Ein neuer gültiger Wert wird sofort wieder nach diesen Regeln geprüft.
+
+Die [Zeitdemo](src/c/can01_demo.c) prüft im festen 10-ms-Takt. Bleibt die Nachricht aus, setzt die erste Prüfung ab 250 ms den Sollwert auf 0 %. Je nach Empfangszeitpunkt ist der Wert dann 250 bis 259 ms alt. Die [24 Testfälle](tests/test_can01.c) prüfen die Grenze millisekundengenau. Der Timeout gehört zur lokalen Übung. Ein Sollwert von 0 % belegt keinen mechanischen Stillstand.
+
+## Zweite Iteration · Vom AMR-Telegramm zur Bewegung
+
+```sh
+make lernen2
+make lernen2 FALL=M05
+make lernen2 FALL=M07
+make lernen2 FALL=O10
+make run-sensoren
+make run-odometrie
+```
+
+`make lernen2` prüft 34 Fälle. Mit `FALL` wählst du einen einzelnen Test. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Befehle und die [Übung](docs/lernweg.md) enthält Rechenproben.
+
+| Thema | Modul und Vertrag | Tests | Einzelziel |
+| --- | --- | --- | --- |
+| CAN-Rahmen in C17 | [Decoder](src/can_decode.c) · [Header](include/can_decode.h) | [D01–D10](tests/test_can_decode.c) | `make test-can-decode` |
+| Fünf Messwerte in C17 | [Ringpuffer](src/ring_buffer.c) · [Header](include/ring_buffer.h) | [R01–R05](tests/test_ring_buffer.c) | `make test-ringpuffer` |
+| Gleitender Median in C17 | [Filter](src/median_filter.c) · [Header](include/median_filter.h) | [M01–M07](tests/test_median_filter.c) | `make test-median` |
+| Differenzialantrieb in C++17 | [Odometrie](src/odometry.cpp) · [Header](include/odometry.hpp) | [O01–O12](tests/test_odometry.cpp) | `make test-odometrie` |
+
+### Was kommt über den CAN-Bus?
+
+Die beiden AMR-Nachrichten verwenden klassische CAN-Datenrahmen mit 11-Bit-Kennung. Jedes der drei Signale belegt vier Bytes als `float32` in Little Endian. Die Demos verwenden vorbereitete Beispiele im [dokumentierten AMR-Format](docs/amr-abgleich.md). Sie öffnen keine Busschnittstelle.
+
+| Kennung und Signal | Länge und Zyklus | Beispiel in Hex | Ergebnis |
+| --- | --- | --- | --- |
+| `0x110` · `SENSOR_RANGE` | 4 Byte alle 100 ms | `F2 D2 4D 3E` | Frontabstand 0,201 m, gerundet 201 mm |
+| `0x210` · `DRIVE_WHEEL_SPEED` | 8 Byte alle 80 ms | `00 00 00 C0 00 00 00 40` | links −2 rad/s, rechts +2 rad/s |
+
+Der HC-SR04 liefert Abstände in Metern. Der Decoder akzeptiert 0,02 bis 4,00 m. Bei fehlendem Echo sendet der Sensorknoten 4,01 m. Dieser Wert leert das Medianfenster. In der [Sensordemo](src/c/sensor_demo.c) bleibt der Median beim Sprung auf 100 mm zunächst bei 201 mm. **CAN-01 prüft den Rohwert und sperrt sofort.**
+
+`make lernen2 FALL=M07` zeigt, wie das Fenster eine kurze Empfangslücke übersteht. Die letzte Probe wird dabei nur einmal gezählt. Bei einem Timeout wird das Fenster geleert. Nach der ersten neuen Messung kann CAN-01 wieder freigeben, während die Anzeige noch vier weitere Proben braucht.
+
+### Wie weit fährt der AMR pro Radimpuls?
+
+Der [Fahrantrieb](include/odometry.hpp) hat **178 mm Spurweite** von Radmitte zu Radmitte und **65,67 mm kalibrierten Raddurchmesser**. Die Hall-Encoder der beiden JGA25-370 werden mit zweifacher Quadratur ausgewertet.
+
+| Rad | Ticks pro Radumdrehung | Weg pro Tick |
+| --- | ---: | ---: |
+| Links | 748,6 | 0,275592 mm |
+| Rechts | 747,2 | 0,276109 mm |
+
+Die [Odometrie-Demo](src/cpp/odometry_demo.cpp) rechnet zwei unabhängige Beispiele. `integrate_ticks` ergibt für 7 486 Ticks links und 7 472 rechts genau zehn Umdrehungen je Rad und damit rund **2,063084 m** geradeaus. `integrate_speeds` nutzt die bereits kalibrierten, gefilterten Winkelgeschwindigkeiten aus `0x210` und die Zeit zwischen zwei Proben. Beim Beispiel aus der Tabelle dreht sich der Roboter in 80 ms um rund **0,059029 rad** nach links.
+
+[Quellen und Prüfergebnisse](docs/amr-abgleich.md) · [Rechenweg und Gegenproben](docs/lernweg.md)
+
+## Bauen und prüfen
+
+| Befehl | Ergebnis |
+| --- | --- |
+| `make` | Alle Programme mit C17 und C++17 unter `bin/` bauen |
+| `make run-array` oder `make debug-array` | Ein Programm ausführen oder mit LLDB untersuchen |
+| `make test` | C- und C++-Selbsttests einschließlich CAN-01 und Dateifehlern |
+| `make vergleich` | 29 Programmausgaben byteweise mit [Soll-Dateien](tests/erwartet/) vergleichen |
+| **`make check`** | Alle 39 Programme bauen und ausführen, Tests und Vergleiche einschließen |
+| `make matrix` | Vollständige Läufe für C17/C++17, C23/C++20 und C23/C++23 |
+| `make asan` | Alle Programme mit AddressSanitizer und UndefinedBehaviorSanitizer prüfen |
+| `make konventionen` | Format, ausgewählte Namen und öffentliche Header prüfen |
+| `make clean` | Erzeugte Dateien unter `bin/` entfernen |
+
+Die Vergleichsläufe brauchen einen Compiler mit Unterstützung für die neueren Sprachstände. `make konventionen` benötigt zusätzlich clang-format, clang-tidy und Doxygen. `make doku` erzeugt die lokale Referenz unter `bin/doxygen/html/index.html`. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Einzelziele und eine freiwillige Gegenprobe mit Python 3.
 
 ## Projektstruktur
 
-```
-grundlagen-in-c/
-├── include/funktionen.h   # gemeinsame Mini-Bibliothek (Deklarationen)
+```text
+grundlagen_in_c/
+├── docs/
+│   ├── amr-abgleich.md     AMR-Parameter, Datenformate und Nachweise
+│   ├── lernweg.md
+│   └── konventionen/       Vier Leitfäden für die Übungen
+├── include/                Öffentliche Schnittstellen mit Doxygen-Verträgen
 ├── src/
-│   ├── funktionen.c       # Implementierung der Bibliothek
-│   ├── c/                 # C-Beispielprogramme
-│   └── cpp/               # C++-Beispielprogramme
-├── bin/                   # Build-Ausgabe (wird erzeugt, nicht versioniert)
-└── Makefile
+│   ├── c/                  26 C-Programme mit main
+│   ├── cpp/                8 C++-Programme mit main
+│   ├── can01.c             Freigabe aus vorbereiteten Eingaben
+│   ├── can_decode.c        Abstand und Raddrehzahlen aus CAN-Nutzdaten
+│   ├── ring_buffer.c       Messwerte in zeitlicher Reihenfolge
+│   ├── median_filter.c     Median aus fünf Messwerten
+│   ├── odometry.cpp        Lage der Achsmitte im Startkoordinatensystem
+│   ├── funktionen.c        Ganzzahlrechnung und Bereichsprüfungen
+│   └── liste.c             Gemeinsame Listenfunktionen
+├── tests/
+│   ├── test_*.c            CAN-01, Dekodierung, Ringpuffer und Median
+│   ├── test_odometry.cpp   Bewegungsmodell und Radtelegramm
+│   ├── cases.h             Fallauswahl für die zweite Iteration
+│   ├── test_datei.sh       Inhalt und blockierte Schreibziele
+│   ├── erwartet/           Sollausgaben
+│   └── konventionen/       Regeln für clang-tidy und Doxygen
+├── bin/                    Lokale Build-Ausgabe, von Git ignoriert
+├── kanban_board.html       Lernfortschritt im Browser
+├── Makefile
+└── README.md
 ```
 
-Die kleine Bibliothek `funktionen` (Fakultät, Quersumme, Potenzen) wird in jedes
-**C**-Programm gelinkt; der Header ist per `extern "C"` auch aus C++ nutzbar.
+Das [Makefile](Makefile) erkennt Programmdateien direkt in `src/c/` und `src/cpp/`. Beide verwenden denselben Ausgabepfad für gleichnamige Programme. Der Build weist doppelte Namen deshalb zurück. Module ohne `main` liegen in `src/`. Ihre Quellen und Header werden den benötigten Programmen im Makefile zugeordnet.
+
+| Schnittstelle | Verwendung in der ersten Iteration |
+| --- | --- |
+| [can01.h](include/can01.h) | [Berechnung](src/can01.c), [Demo](src/c/can01_demo.c), [Testfälle](tests/test_can01.c) |
+| [funktionen.h](include/funktionen.h) | [Bibliothek](src/funktionen.c), [Rekursion](src/c/rekursion.c), [Grenztests](src/c/test-bibliothek.c) |
+| [liste.h](include/liste.h) | [Liste](src/liste.c), [Beispiel](src/c/verkettete-liste.c), [Speichertest](src/c/test-speicher.c) |
+
+## Vier Konventionen
+
+1. Der [Lernplan zu Software und Standards](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) legt die Anforderungen und Sollwerte beider Iterationen fest.
+2. [Namenskonventionen](docs/konventionen/namenskonventionen_fahrzeugtechnik_robotik.md) erklären Modulpräfixe, Einheiten und Vorzeichen.
+3. [Kommentarregeln](docs/konventionen/kommentar_konventionen_fahrzeugtechnik_robotik.md) beschreiben Verträge und Fehlerreaktionen.
+4. Die [Anleitung zu lokalen Tests und Git](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) führt durch die Prüfungen im Projekt.
 
 ## Themenübersicht
 
-Jedes Programm ist eigenständig und behandelt genau ein Thema. Mit
-`make run-<name>` (z. B. `make run-zeiger`) lässt sich ein Beispiel direkt starten;
-`make debug-<name>` führt es unter lldb aus und gibt bei einem Absturz automatisch
-einen Backtrace mit Quellzeile aus.
+Jedes der folgenden Programme hat eine eigene `main`. Starte es mit `make run-<name>` ohne Dateiendung. `datei-io` und `class-person-v02` schreiben beim direkten Start in das aktuelle Verzeichnis. Die automatisierten Tests verwenden temporäre Ordner.
 
 ### C (`src/c/`)
 
@@ -80,67 +163,26 @@ einen Backtrace mit Quellzeile aus.
 | `sortieren.c`, `suchen.c` | Sortier- und Suchverfahren |
 | `verkettete-liste.c` | Einfach verkettete Liste |
 | `datei-io.c` | Datei-Ein-/Ausgabe (schreibt `zahlen.txt`) |
-| `test-bibliothek.c` | Nutzt die gemeinsame `funktionen`-Bibliothek |
+| `dummy.c` | Minimales Programmgerüst |
+| `test-bibliothek.c` | Rechenfunktionen, Eingabefehler und Überläufe |
+| `test-speicher.c` | Speicher, Liste und Zeichenpuffer |
+| `can01_demo.c` | Freigabe und Timeout im simulierten Zeitablauf |
+| `sensor_demo.c` | Rohwert und Median im direkten Vergleich |
 
 ### C++ (`src/cpp/`)
 
 | Programm | Thema |
 | --- | --- |
+| `odometry_demo.cpp` | Encoderimpulse und CAN-Drehzahlen getrennt in Radwege umrechnen |
 | `hallo-in-c++.cpp`, `halloC++-v02.cpp` | Erstes C++-Programm (`std::cout`) |
 | `class-person.cpp` | Klasse mit Zugriffsmethoden |
-| `class-person-v02.cpp` | Konstruktor mit Initialisierungsliste; Ausgabe nach Bildschirm/Datei/String (mit Selbsttest) |
+| `class-person-v02.cpp` | Konstruktor mit Initialisierungsliste und Ausgabe auf Bildschirm, in Datei und String |
 | `class-led.cpp` | Klasse mit privaten/öffentlichen Membern |
 | `vererbung.cpp` | Vererbung & Polymorphismus (`virtual` / `override`) |
 | `stl-vector.cpp` | `std::vector`, `<algorithm>` (`sort`/`find`), range-based `for` |
 
-## Standards
+## Eigene Beispiele ergänzen
 
-C wird mit `-std=c23`, C++ mit `-std=c++23` übersetzt (im `Makefile` anpassbar).
+Für eine feste Ausgabe erstellt `make erwartet-<name>` eine Soll-Datei oder ersetzt sie. Vor der Übernahme den Inhalt von Hand nachrechnen. Die Adressen in `array` und `zeiger` ändern sich pro Lauf. `make check` startet beide ohne festen Ausgabevergleich.
 
-## CI / Automatische Prüfungen
-
-Bei jedem Push und Pull Request auf `main` läuft der Workflow
-[`.github/workflows/build.yml`](.github/workflows/build.yml). Den Status zeigt das Badge
-oben. Geprüft werden vier Dinge:
-
-1. **Stil (clang-format)** – auf einem Linux-Runner prüft `clang-format --dry-run --Werror`
-   alle Quellen gegen [`.clang-format`](.clang-format) (2 Leerzeichen, keine Tabs, …); jede
-   Formatierungsabweichung lässt die CI fehlschlagen. Es wird **nichts** automatisch geändert.
-2. **Warnungsfreier Build** – auf einem **macOS**-Runner (Apple Clang) werden alle Beispiele
-   mit `-Werror` übersetzt; jede Compiler-Warnung (und natürlich jeder Syntax-/Typfehler)
-   lässt die CI fehlschlagen.
-3. **Ausführung** – jedes gebaute Programm wird gestartet; ein Exit-Code ≠ 0 (Absturz
-   oder fehlgeschlagener Selbsttest, z. B. `class-person-v02`) lässt die CI fehlschlagen.
-4. **Soll-Ist-Vergleich** – `make vergleich` prüft die Ausgabe der Beispiele ohne Selbsttest
-   gegen `tests/erwartet/` (siehe unten).
-
-Lokal identisch nachstellbar:
-
-```sh
-clang-format --dry-run --Werror $(find src include -name '*.c' -o -name '*.cpp' -o -name '*.h')  # Stil prüfen
-clang-format -i $(find src include -name '*.c' -o -name '*.cpp' -o -name '*.h')                  # … oder gleich formatieren
-make EXTRA_WARN=-Werror                                          # warnungsfrei bauen (wie in der CI)
-for p in bin/*; do [ -f "$p" ] && [ -x "$p" ] && "$p" </dev/null; done   # alle ausführen
-make vergleich                                                   # Soll-Ist-Vergleich der Ausgaben
-```
-
-Geprüft werden damit Übersetzbarkeit, Warnungsfreiheit und Absturzfreiheit. **Logik-**
-**fehler** in Programmen *ohne* Selbsttest fängt der Soll-Ist-Vergleich: `make vergleich`
-startet jedes Programm mit einer Datei `tests/erwartet/<name>.txt` in einem leeren
-Temp-Ordner und vergleicht seine Ausgabe Byte für Byte damit (26 Programme). `array` und
-`zeiger` geben Speicheradressen aus, die sich bei jedem Lauf ändern, und haben deshalb keine
-Soll-Datei. Für ein neues Beispiel schreibt `make erwartet-<name>` die Soll-Datei; ihren
-Inhalt vor dem Commit von Hand prüfen, sonst wird ein Fehler zum Soll.
-
-## Git / Repository
-
-```sh
-git remote -v     # origin -> github.com/unger-robotics/grundlagen_in_c
-
-# erstmalig veröffentlichen (Repo zuvor auf GitHub anlegen):
-git push -u origin main
-```
-
-## Lizenz
-
-Veröffentlicht unter der [MIT-Lizenz](LICENSE) – frei nutzbar, auch zu Lernzwecken.
+[MIT-Lizenz](LICENSE)

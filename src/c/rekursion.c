@@ -8,7 +8,7 @@
   beide Varianten zum Vergleich.
 */
 #include <stdio.h>
-#include "funktionen.h" // eig. Bibliothek: fac() ist dort selbst rekursiv
+#include "funktionen.h" // fac() prüft im Gegensatz zu den kurzen Beispielen auf Überlauf.
 
 // rekursiv: ruft sich mit n-1 erneut auf, bis der Basisfall greift
 unsigned long fakultaet_rekursiv(int n) {

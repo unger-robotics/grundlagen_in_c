@@ -1,0 +1,155 @@
+# Python, C und C++ lokal testen und mit Git sichern
+
+**Ausgabe 6 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+
+**Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
+
+## 1. Erster Test in C17
+
+```sh
+git rev-parse --show-toplevel
+git status --short --branch --untracked-files=all
+cc --version
+c++ --version
+make --version
+make lernen FALL=T12
+make lernen FALL=T06
+make lernen FALL=Z02
+make lernen
+make run-can01
+```
+
+Bei 500 mm und gültiger Nachricht überbrückt T12 mit 240 ms einen Ausfall einschließlich Jitter. Z02 erlaubt bei 249 ms noch 50 %. T06 sperrt bei genau 250 ms, T07 bei 251 ms. Ein Filter ohne passenden Fall muss den Aufruf fehlschlagen lassen. Ohne Filter zeigt das [Testprogramm](../../tests/test_can01.c) für jeden der 24 Fälle Eingaben, Sollwert und Istwert. Die [Demo](../../src/c/can01_demo.c) stellt den Zusammenhang zwischen Datenalter und Aufrufzeitpunkt dar.
+
+### Zweite Iteration ausführen
+
+```sh
+make lernen2
+make lernen2 FALL=D07
+make lernen2 FALL=R02
+make lernen2 FALL=M05
+make lernen2 FALL=M07
+make lernen2 FALL=O03
+make lernen2 FALL=O10
+make lernen2 FALL=O11
+make run-sensoren
+make run-odometrie
+```
+
+Der Anfangsbuchstabe wählt die Prüfgruppe. D steht für Dekodierung, R für Ringpuffer, M für Median und O für Odometrie. `make lernen2` ohne Filter startet alle 34 Fälle. Eine unbekannte Nummer oder Gruppe führt zu einem Fehlerstatus. Verwende `FALL` nur für die Lernziele und die einzelnen Modulprüfungen. Für eine vollständige Prüfung den Filter weglassen.
+
+Vergleiche bei Änderungen am [AMR-Modell](../amr-abgleich.md) zuerst Kennung, Länge und Signale mit der DBC und den sendenden Knoten. Prüfe danach für O10 und O11 den Raddurchmesser, die Spurweite und beide Tickzahlen in `config_drive.h`. Die lokalen Fälle verwenden feste Erwartungen. Sie lesen die Firmware beim Bauen nicht ein.
+
+## 2. Prüfungen gezielt auswählen
+
+| Befehl | Umfang |
+| --- | --- |
+| `make` oder `make all` | Alle Programme bauen |
+| `make lernen` oder `make test-can01` | Nur CAN-01 prüfen |
+| `make test-can-decode` | D01–D10 einschließlich Float32-Bytefolge, Echoausfall und ungültiger Raddrehzahlen |
+| `make test-ringpuffer` | R01–R05 einschließlich 1000 Einträgen |
+| `make test-median` | M01–M07 einschließlich Rohwertreaktion und Neustart nach Empfangsausfall |
+| `make test-odometrie` | O01–O12 einschließlich CAN-Übergang von C nach C++, Radkalibrierung und Zeitintervallen |
+| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
+| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie und Odometrie mit C-Decoder |
+| `make test` | Beide Testgruppen ausführen |
+| `make vergleich` | Ausgaben mit den [Sollwerten](../../tests/erwartet/) abgleichen |
+| `make vergleich-sensor_demo` | [Rohwert und Anzeige](../../tests/erwartet/sensor_demo.txt) vergleichen |
+| `make vergleich-odometry_demo` | [Encoderprobe und vier CAN-Intervalle](../../tests/erwartet/odometry_demo.txt) vergleichen |
+| `make vergleich-can01_demo` | Ausschließlich den Zeitverlauf vergleichen |
+| `make check` | Bauen, testen, Ausgaben vergleichen und auch Programme ohne feste Ausgabe starten |
+| `make matrix` | Vollständigen Lauf mit C17/C++17, C23/C++20 und C23/C++23 wiederholen |
+| `make asan` | Vollständigen Lauf mit AddressSanitizer und UndefinedBehaviorSanitizer ausführen |
+| `make konventionen` | Format, ausgewählte Bezeichner und öffentliche Schnittstellen prüfen |
+| `make clean` | Das erzeugte Verzeichnis `bin/` mit allen Varianten und der HTML-Dokumentation entfernen |
+
+**Für einen einzelnen Fehler** zuerst die Fall-ID oder den Programmnamen eingrenzen. Bei einem Rechenfehler etwa `make run-test-bibliothek` verwenden. Für einen geänderten Sollwert zuerst die Ausgabe fachlich prüfen. `make erwartet-<name>` überschreibt die betreffende Soll-Datei. Danach ihren Inhalt und den Git-Diff kontrollieren. Der [Dateitest](../../tests/test_datei.sh) prüft zusätzlich den Dateiinhalt und den Fehlerfall eines blockierten Pfades.
+
+Der Grundstand liegt direkt unter `bin/`. Vergleichsläufe nutzen etwa `bin/c23-c++20/` und `bin/c17-c++17-address,undefined/`. Bei einem Wechsel des Compilers oder eigenen Warnoptionen mit `make -B check` neu bauen. Sprachmodi über `C_STD` und `CXX_STD` wählen, zum Beispiel `make check C_STD=c23 CXX_STD=c++20`.
+
+## 3. Optionale Gegenprobe mit Python 3
+
+Die folgende Referenz verwendet einen festen Fahrwunsch von 50 %. Sie prüft ausschließlich die 16 gemeinsamen Fälle. Vergleiche die letzten beiden Zahlen jeder Zeile mit den Spalten `Soll/%` und `Ist/%` aus `make lernen`. Die acht E-Fälle sind zusätzliche Prüfungen in C.
+
+```bash
+python3 - <<'PY'
+"""Vergleiche die CAN-01-Referenz mit festen Erwartungswerten."""
+
+STOP_DISTANCE_MM = 200
+TIMEOUT_MS = 250  # Fester Sollwert aus der Anforderung, unabhängig vom C-Ausdruck.
+REQUEST_PCT = 50
+
+
+def reference_command_pct(
+    has_sample: bool, is_sample_valid: bool, distance_mm: int, sample_age_ms: int
+) -> int:
+    """Liefere den Sollwert in Prozent für die Übung CAN-01.
+
+    Abstand und Alter sind ganze Zahlen in mm und ms.
+    Ein negatives Alter sperrt die Freigabe.
+    Ohne Nachricht haben Abstand und Alter keine Bedeutung.
+    """
+    if not has_sample or not is_sample_valid:
+        return 0
+    if distance_mm <= STOP_DISTANCE_MM or not 0 <= sample_age_ms < TIMEOUT_MS:
+        return 0
+    return REQUEST_PCT
+
+
+# ID, Empfang, Signal gültig, Abstand in mm, Alter in ms, Soll in %
+cases = [
+    ("T01", False, False, 0, 0, 0),
+    ("T02", True, True, 201, 249, 50),
+    ("T03", True, True, 200, 10, 0),
+    ("T04", True, True, 199, 10, 0),
+    ("T05", True, False, 500, 10, 0),
+    ("T06", True, True, 500, 250, 0),
+    ("T07", True, True, 500, 251, 0),
+    ("T08", True, True, 500, 50, 50),
+    ("T09", True, True, 500, 100, 50),
+    ("T10", True, True, 500, 120, 50),
+    ("T11", True, True, 500, 200, 50),
+    ("T12", True, True, 500, 240, 50),
+    ("T13", True, True, 500, 300, 0),
+    ("Z01", True, True, 201, 10, 50),
+    ("Z02", True, True, 500, 249, 50),
+    ("Z03", False, True, 500, 10, 0),
+]
+
+failures = 0
+for case_id, *inputs, expected_pct in cases:
+    actual_pct = reference_command_pct(*inputs)
+    passed = actual_pct == expected_pct
+    failures += int(not passed)
+    print(case_id, "OK" if passed else "FEHLER", expected_pct, actual_pct)
+raise SystemExit(1 if failures else 0)
+PY
+```
+
+Erwartet werden 16 Zeilen mit `OK` und Exitcode 0. Das Beispiel braucht keine Pakete. Es prüft seine eigene Rechnung. Nur der C-Test ruft [can01_command_pct](../../src/can01.c) auf.
+
+## 4. Fehler gezielt eingrenzen
+
+| Beobachtung | Nächster Schritt |
+| --- | --- |
+| T03 oder T06 erlaubt die Fahrt | Im [Header](../../include/can01.h) die beiden Ausschaltgrenzen nachlesen. Danach Z01 bzw. Z02 als Gegenprobe ausführen. |
+| E01 liefert 50 statt 37 | Prüfen, ob ein konstanter Wert anstelle von `requested_pct` zurückgegeben wird. |
+| Z03 liefert einen positiven Wert | `has_sample` und `is_sample_valid` getrennt prüfen. |
+| Test läuft mit unerwartetem Standard | Compilerzeile mit `make -Bn lernen` ansehen. |
+| Formatfehler | `make format-check` ausführen und nur die betroffene Datei mit `clang-format -i DATEI` formatieren. |
+| Fehlendes Prüfwerkzeug | `clang-format --version`, `clang-tidy --version` und `doxygen --version` prüfen. Den Pfad zu clang-tidy bei Bedarf über `CLANG_TIDY` setzen. |
+| Fehler im Header | `make doku` ausführen und die gemeldeten Parameter oder Rückgabewerte abgleichen. |
+
+## 5. Lokalen Git-Stand kontrollieren
+
+```sh
+git diff --check
+git diff --stat
+git status --short --untracked-files=all
+git diff --cached --check
+git diff --cached
+```
+
+`git diff` erfasst keine neuen, unversionierten Dateien. Prüfe deshalb immer auch die Statusliste. Wenn eine Änderung später gesichert werden soll, wähle zusammengehörige Quelltexte, Header, Tests, Sollwerte und Leitfäden vor einem lokalen Commit gezielt aus. Prüfe die gesamte vorgemerkte Änderung. Die Prüfungen selbst ändern weder den Git-Index noch die Historie.
+
+Siehe auch die [Namensregeln](namenskonventionen_fahrzeugtechnik_robotik.md) und die [Kommentarregeln](kommentar_konventionen_fahrzeugtechnik_robotik.md).

@@ -11,11 +11,13 @@ int lineareSuche(const int *feld, int n, int gesucht) {
   return -1; // nicht gefunden
 }
 
-// Binaere Suche: nur auf SORTIERTEM Feld; halbiert den Suchbereich
+// Binäre Suche im aufsteigend sortierten Feld. Bei Duplikaten genügt ein Treffer.
 int binaereSuche(const int *feld, int n, int gesucht) {
+  if (n <= 0)
+    return -1;
   int links = 0, rechts = n - 1;
   while (links <= rechts) {
-    int mitte = (links + rechts) / 2;
+    int mitte = links + (rechts - links) / 2; // Kein Überlauf der Indexsumme.
     if (feld[mitte] == gesucht)
       return mitte;
     if (feld[mitte] < gesucht)
