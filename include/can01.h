@@ -17,9 +17,10 @@ enum {
   CAN01_JITTER_MARGIN_MS = 20, ///< Zusätzlich erlaubte Verzögerung je Intervall in ms.
   CAN01_TOLERATED_LOSSES = 1,  ///< Für die Berechnung angenommene Zahl fehlender Telegramme.
   CAN01_CHECK_PERIOD_MS = 10,  ///< Prüftakt der Demo in ms, zugleich eine Taktreserve.
-  /** Erstes gesperrtes Alter in ms. Fehlt ein Telegramm, verstreichen zwei Sendeintervalle. */
-  CAN01_TIMEOUT_MS = (CAN01_TOLERATED_LOSSES + 1) * (CAN01_CYCLE_MS + CAN01_JITTER_MARGIN_MS) +
-      CAN01_CHECK_PERIOD_MS
+  /** Wartezeit in ms bis zum nächsten erwarteten Empfang einschließlich Jitter und Ausfällen. */
+  CAN01_WAIT_MS = (CAN01_TOLERATED_LOSSES + 1) * (CAN01_CYCLE_MS + CAN01_JITTER_MARGIN_MS),
+  /** Erstes gesperrtes Alter in ms einschließlich eines Prüftakts Reserve. */
+  CAN01_TIMEOUT_MS = CAN01_WAIT_MS + CAN01_CHECK_PERIOD_MS
 };
 
 /** Eingaben zum Prüfzeitpunkt. Der Aufrufer liefert den zuletzt empfangenen Messwert. */
