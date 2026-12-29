@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Namenskonventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 6 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md)
+**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
 
 **Leitfrage – Welche Information muss bereits der Name liefern?**
 
@@ -28,7 +28,9 @@ Die bisherigen Sprachübungen behalten ihre deutschen Namen und bestehenden Aufr
 | `requested_pct` | Angeforderter Sollwert in Prozent |
 | `can01_command_pct` | Öffentliche Funktion des Moduls mit einem Ergebnis in Prozent |
 
-Das [Zeitmodell](../../include/can01.h) trennt den Sendezyklus `CAN01_CYCLE_MS` vom Prüftakt `CAN01_CHECK_PERIOD_MS`. `CAN01_JITTER_MARGIN_MS` ist die Reserve je Intervall. `CAN01_TOLERATED_LOSSES` zählt die für die Auslegung zugelassenen Ausfälle und trägt als Anzahl keine Zeiteinheit. `CAN01_TIMEOUT_MS` bezeichnet das erste gesperrte Alter von 250 ms. Das spätere Beispiel `wheel_is_sample_fresh` verwendet dagegen ein eingeschlossenes Höchstalter. Mit `make lernen FALL=T06` lässt sich genau dieser Unterschied prüfen.
+Das [Zeitmodell](../../include/can01.h) trennt den Sendezyklus `CAN01_CYCLE_MS` vom Prüftakt `CAN01_CHECK_PERIOD_MS`. `CAN01_JITTER_MARGIN_MS` ist die Reserve je Intervall. `CAN01_TOLERATED_LOSSES` zählt die zugelassenen Ausfälle und trägt als Anzahl keine Zeiteinheit.
+
+`CAN01_WAIT_MS` bezeichnet die Wartezeit von 240 ms einschließlich Jitter und eines Ausfalls. `CAN01_TIMEOUT_MS` enthält zusätzlich einen Prüftakt und bezeichnet das erste gesperrte Alter von 250 ms. Das spätere Beispiel `wheel_is_sample_fresh` verwendet ein eingeschlossenes Höchstalter. Mit `make lernen FALL=T06` lässt sich dieser Unterschied prüfen.
 
 ### Von der Nachricht zur Lage
 

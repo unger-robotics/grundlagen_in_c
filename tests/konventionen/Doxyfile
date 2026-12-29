@@ -1,8 +1,9 @@
-PROJECT_NAME           = "Grundlagen in C"
+PROJECT_NAME           = "Grundlagen in C und C++"
 OUTPUT_DIRECTORY       = bin/doxygen
 OUTPUT_LANGUAGE        = German
-INPUT                  = include
-FILE_PATTERNS          = *.h *.hpp
+INPUT                  = include docs/api.md
+FILE_PATTERNS          = *.h *.hpp *.md
+USE_MDFILE_AS_MAINPAGE = docs/api.md
 EXTRACT_ALL            = NO
 QUIET                  = YES
 WARNINGS               = YES

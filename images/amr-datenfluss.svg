@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 964 509" role="img" aria-labelledby="title desc">
+  <title id="title">Eingänge und Rechenwege der AMR-Übungen</title>
+  <desc id="desc">Vom Abstand geht der Rohwert zur Freigabe und unabhängig davon zum Median. Raddrehzahlen und Encoderzuwächse sind zwei getrennte Eingänge für dieselbe Odometrie.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.3" markerHeight="4.3" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#45697b"/></marker>
+  </defs>
+  <rect width="964" height="509" rx="18" fill="#f3f7fa"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="21" text-anchor="middle" fill="#1a2430">
+    <g text-anchor="start" font-weight="bold" fill="#007a99">
+      <text x="24" y="35">C17 · Abstand</text>
+      <text x="24" y="291">C17 und C++17 · Bewegung</text>
+    </g>
+    <path d="M24 249H940" stroke="#c9d5e2" stroke-width="2"/>
+    <g fill="#fff" stroke="#b8cad9" stroke-width="2">
+      <rect x="24" y="99" width="229" height="83" rx="10"/>
+      <rect x="323" y="51" width="300" height="81" rx="10"/>
+      <rect x="323" y="149" width="300" height="81" rx="10"/>
+      <rect x="24" y="309" width="229" height="80" rx="10"/>
+      <rect x="24" y="408" width="229" height="80" rx="10"/>
+      <rect x="323" y="309" width="300" height="80" rx="10"/>
+      <rect x="323" y="408" width="300" height="80" rx="10"/>
+    </g>
+    <g fill="#e1f3eb" stroke="#64ae8f" stroke-width="2"><rect x="693" y="51" width="246" height="81" rx="10"/></g>
+    <g fill="#e2f2f7" stroke="#78b7ca" stroke-width="2"><rect x="693" y="149" width="246" height="81" rx="10"/><rect x="693" y="359" width="246" height="81" rx="10"/></g>
+    <g stroke="#45697b" stroke-width="3.5" stroke-linejoin="round" fill="none" marker-end="url(#tip)">
+      <path d="M253 141H287V91H313"/><path d="M287 141V189H313"/>
+      <path d="M623 91H683"/><path d="M623 189H683"/>
+      <path d="M253 349H313"/><path d="M253 448H313"/>
+      <path d="M623 349H655V399H683"/>
+    </g>
+    <path d="M623 448H655V399" stroke="#45697b" stroke-width="3.5" fill="none"/>
+    <g font-weight="bold">
+      <text x="139" y="132">0x110</text>
+      <text x="473" y="83">CAN-01</text>
+      <text x="473" y="181">Ringpuffer</text>
+      <text x="816" y="83" fill="#096d35">Sollwert in %</text>
+      <text x="816" y="181" fill="#00677e">Median in mm</text>
+      <text x="139" y="341">0x210</text>
+      <text x="139" y="440">Encoder</text>
+      <text x="816" y="391" fill="#00677e">Lage der Achse</text>
+    </g>
+    <g font-family="JetBrains Mono, monospace" font-size="22" fill="#00677e">
+      <text x="473" y="341">integrate_speeds</text>
+      <text x="473" y="440">integrate_ticks</text>
+    </g>
+    <g font-size="19">
+      <text x="139" y="161">Meter in mm</text>
+      <text x="473" y="112">Rohwert und Alter</text><text x="473" y="210">fünf neue Proben</text>
+      <text x="816" y="112">Vorwärtsfahrt</text><text x="816" y="210">nur Anzeige</text>
+      <text x="139" y="370">links, rechts in rad/s</text><text x="139" y="469">Ticks je Rad</text>
+      <text x="473" y="370">Radius und Zeitintervall</text>
+      <text x="473" y="469">Ticks je Umdrehung</text>
+      <text x="816" y="420">x, y und Gierwinkel</text>
+    </g>
+  </g>
+</svg>

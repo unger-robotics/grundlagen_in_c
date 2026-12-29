@@ -6,6 +6,9 @@ bin/
 *.x
 *.dSYM/
 
+# Aus den Markdown-Handbüchern erzeugte Druckfassungen
+/output/pdf/
+
 # Laufzeit-Ausgaben der Beispiele
 personen.txt
 zahlen.txt

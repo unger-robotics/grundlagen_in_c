@@ -2,7 +2,9 @@
 
 [README](../README.md) · [Rechenweg](lernweg.md) · [Anforderungen](konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
-Stand vom 29. Dezember 2026. Die folgenden Pfade beziehen sich auf den lokalen Projektstand `325c98b7ead5` von `amr-autonomy-lab`. Die Übungen laufen eigenständig. Der Build benötigt weder eine zweite Arbeitskopie noch einen CAN-Adapter.
+Stand vom 29. Dezember 2026. Die folgenden Pfade beziehen sich auf den lokalen Projektstand `325c98b7ead5` von `amr-autonomy-lab`. Die C- und C++-Übungen laufen eigenständig ohne AMR-Arbeitskopie oder CAN-Adapter.
+
+Die [Anwenderdokumentation](anwenderdoku.md) zeigt den Zeitverlauf und zwei Rechenproben. Die [Entwicklerdokumentation](entwicklerdoku.md) ordnet die Werte aus diesem Abgleich den Schnittstellen im [Datenfluss](../images/amr-datenfluss.svg) zu.
 
 ## Welche Werte gelten?
 
@@ -34,7 +36,7 @@ Die DBC und `sensor_node/include/config_sensors.h` geben für `slot_range` eine 
 
 Für die [Übung CAN-01](../include/can01.h) sind 20 ms je Intervall als Verzögerung angesetzt. Das entspricht der größten beobachteten Verspätung im älteren Lauf. Die Stichproben garantieren keine Obergrenze. In beiden Läufen stimmten die Anzahl der erwarteten und der empfangenen Abstandstelegramme überein. Die Ausfälle in der [Zeitdemo](../src/c/can01_demo.c) sind simuliert.
 
-Ein fehlendes Telegramm verlängert die Wartezeit bis zur nächsten regulären Nachricht auf zwei Perioden. Mit zweimal 20 ms Zuschlag sind das 240 ms. Ein weiterer Prüftakt von 10 ms ergibt **250 ms**. Bei zwei Ausfällen im 100-ms-Raster wäre erst nach 300 ms wieder ein Telegramm fällig. Bis dahin sperrt CAN-01, sofern die Prüfung weiterläuft. Da `0x110` keinen Sequenzzähler enthält, lässt sich die Anzahl der Ausfälle aus dem Alter allein nicht sicher bestimmen.
+Ein fehlendes Telegramm verlängert die Wartezeit bis zur nächsten regulären Nachricht auf zwei Perioden. Mit zweimal 20 ms Zuschlag sind das 240 ms (`CAN01_WAIT_MS`). Ein weiterer Prüftakt von 10 ms ergibt **250 ms** (`CAN01_TIMEOUT_MS`). Bei zwei Ausfällen im 100-ms-Raster wäre erst nach 300 ms wieder ein Telegramm fällig. Bis dahin sperrt CAN-01, sofern die Prüfung weiterläuft. Da `0x110` keinen Sequenzzähler enthält, lässt sich die Anzahl der Ausfälle aus dem Alter allein nicht sicher bestimmen.
 
 Die Schwelle gilt für die lokale C-Übung. Der ROS-2-Knoten `amr/scripts/cliff_safety_node.py` hat mit `SENSOR_TIMEOUT_S = 0.5` eine eigene Überwachung für Sensorthemen. Sie bleibt unverändert.
 

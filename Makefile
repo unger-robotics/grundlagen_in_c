@@ -171,6 +171,11 @@ doku:
 	@mkdir -p bin/doxygen
 	doxygen tests/konventionen/Doxyfile
 
+# Der PDF-Bau verwendet die separate Vorlage, ohne die C-/C++-Ziele zu erweitern.
+SCHREIBEN_MD_PDF ?= $(firstword $(wildcard ../schreiben_md_pdf ../schreiben_md_pdf_github ../../latex/schreiben_md_pdf_github))
+pdf:
+	@sh scripts/handbuecher.sh "$(SCHREIBEN_MD_PDF)"
+
 konventionen: format-check namen doku
 
 clean:
@@ -178,4 +183,4 @@ clean:
 
 .PHONY: all clean run-can01 lernen test-can01 test-c test-cpp test vergleich check matrix asan
 .PHONY: lernen2 $(TESTS2) run-sensoren run-odometrie
-.PHONY: format-check namen doku konventionen
+.PHONY: format-check namen doku pdf konventionen

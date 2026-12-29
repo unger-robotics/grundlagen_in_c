@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 6 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -61,11 +61,15 @@ Vergleiche bei Änderungen am [AMR-Modell](../amr-abgleich.md) zuerst Kennung, L
 | `make matrix` | Vollständigen Lauf mit C17/C++17, C23/C++20 und C23/C++23 wiederholen |
 | `make asan` | Vollständigen Lauf mit AddressSanitizer und UndefinedBehaviorSanitizer ausführen |
 | `make konventionen` | Format, ausgewählte Bezeichner und öffentliche Schnittstellen prüfen |
+| `make doku` | Die [API-Übersicht](../api.md) und die öffentlichen Header mit Doxygen als HTML aufbereiten |
+| `make pdf` | Die [Anwenderdokumentation](../anwenderdoku.md) und die [Entwicklerdokumentation](../entwicklerdoku.md) bauen und die internen PDF-Verweise prüfen |
 | `make clean` | Das erzeugte Verzeichnis `bin/` mit allen Varianten und der HTML-Dokumentation entfernen |
 
 **Für einen einzelnen Fehler** zuerst die Fall-ID oder den Programmnamen eingrenzen. Bei einem Rechenfehler etwa `make run-test-bibliothek` verwenden. Für einen geänderten Sollwert zuerst die Ausgabe fachlich prüfen. `make erwartet-<name>` überschreibt die betreffende Soll-Datei. Danach ihren Inhalt und den Git-Diff kontrollieren. Der [Dateitest](../../tests/test_datei.sh) prüft zusätzlich den Dateiinhalt und den Fehlerfall eines blockierten Pfades.
 
 Der Grundstand liegt direkt unter `bin/`. Vergleichsläufe nutzen etwa `bin/c23-c++20/` und `bin/c17-c++17-address,undefined/`. Bei einem Wechsel des Compilers oder eigenen Warnoptionen mit `make -B check` neu bauen. Sprachmodi über `C_STD` und `CXX_STD` wählen, zum Beispiel `make check C_STD=c23 CXX_STD=c++20`.
+
+**Dokumentation prüfen.** Öffne nach `make doku` die Datei `bin/doxygen/html/index.html` und folge dem Verweis auf die geänderte Funktion. Die [PDF-Werkzeuge](../../README.md#handbücher-als-pdf-erzeugen) sind nur für `make pdf` erforderlich. Vergleiche die Beispielausgaben in `output/pdf/` mit den entsprechenden Einzeltests. Prüfe das Zeitdiagramm anhand von `make run-can01` und die Radwege anhand von `make run-odometrie`.
 
 ## 3. Optionale Gegenprobe mit Python 3
 

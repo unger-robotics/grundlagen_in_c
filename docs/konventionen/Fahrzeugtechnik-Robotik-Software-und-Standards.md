@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 6 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md)
+**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -107,7 +107,7 @@ Die 16 Grund- und Zusatzfälle T01–T13 und Z01–Z03 sind mit der Python-Refer
 
 Für `0x110` gilt ein Sendezyklus von 100 ms. Die Übung überbrückt ein ausgebliebenes Telegramm, erlaubt pro Intervall 20 ms zusätzliche Verzögerung und reserviert einen Prüftakt von 10 ms. Der [AMR-Abgleich](../amr-abgleich.md) belegt die Messwerte für die Rechnung `2 × (100 + 20) + 10 = 250 ms`.
 
-Die [Demo](../../src/c/can01_demo.c) prüft alle 10 ms mit 37 % Fahrwunsch. Die 240-ms-Lücke zwischen 223 und 463 ms bleibt ohne Unterbrechung der Freigabe. Beim nächsten Ausfall endet die Frist bei 713 ms. Der Aufruf bei 710 ms erlaubt noch 37 %, bei 720 ms beträgt der Sollwert 0 %. Der gültige Empfang bei 763 ms erlaubt bei 770 ms wieder 37 %. Der fehlerhafte Empfang bei 863 ms sperrt bereits bei 870 ms.
+Die [Demo](../../src/c/can01_demo.c) prüft alle 10 ms mit 37 % Fahrwunsch. Die 240-ms-Lücke zwischen 223 und 463 ms bleibt ohne Unterbrechung der Freigabe. Das [Zeitdiagramm](../../images/can01-zeitverlauf.svg) beginnt bei 463 ms. Zwei Nachrichten bleiben aus. Die Frist endet bei 713 ms. Der Aufruf bei 710 ms erlaubt noch 37 %, bei 720 ms beträgt der Sollwert 0 %. Der gültige Empfang bei 763 ms erlaubt bei 770 ms wieder 37 %. Der fehlerhafte Empfang bei 863 ms sperrt bereits bei 870 ms.
 
 Der Aufrufer berechnet `sample_age_ms` bei jeder Prüfung aus zwei Zeitpunkten derselben monotonen Uhr, auch wenn keine Nachricht eintrifft. Das vorzeichenbehaftete Feld ermöglicht die Prüfung negativer Werte. Das getrennte 30-ms-Beispiel im Namensblatt verwendet eine eingeschlossene Obergrenze. Bei CAN-01 sperrt bereits die Gleichheit mit `CAN01_TIMEOUT_MS`.
 

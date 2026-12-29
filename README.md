@@ -2,19 +2,29 @@
 
 Hier lernst du Sprachgrundlagen an kleinen Programmen und wendest sie auf vorbereitete Sensordaten an. Die erste Fachaufgabe **CAN-01** entscheidet in C17, ob ein simulierter Antrieb den angeforderten Sollwert übernehmen darf. In der zweiten Übung dekodierst du zwei CAN-Nachrichten des AMR, filterst Abstände und berechnest die Lage aus Raddrehzahlen oder Encoderimpulsen. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
 
-[Schrittweiser Lernweg](docs/lernweg.md) · [Testtabelle](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) · [Lernboard](kanban_board.html)
+| Was möchtest du tun? | Einstieg |
+| --- | --- |
+| Den ersten Test starten und seine Ausgabe verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median und zwei Fahrversuchen |
+| Code ändern und testen | [Entwicklerdokumentation](docs/entwicklerdoku.md) mit Datenfluss, C17-Beispiel und Prüfablauf |
+| Eine Schnittstelle nachschlagen | [API-Übersicht](docs/api.md) und die mit `make doku` erzeugte Funktionsreferenz |
+| Einen Grenzfall selbst nachrechnen | [Lernweg](docs/lernweg.md) · [Testtabelle](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) · [AMR-Abgleich](docs/amr-abgleich.md) |
+| Aufgaben und Fortschritt festhalten | [Lernboard](kanban_board.html) lokal im Browser öffnen |
+
+Die beiden Handbücher kannst du direkt als Markdown lesen oder mit `make pdf` [als PDF erzeugen](#handbücher-als-pdf-erzeugen).
 
 ## Einstieg in CAN-01
 
 Im Projektordner mit GNU Make und einem C17-Compiler ausführen. Für die gesamte Sammlung kommt ein C++17-Compiler hinzu. Getestet unter macOS mit Apple Clang und den Xcode Command Line Tools.
 
 ```sh
-make lernen FALL=T12
 make lernen FALL=Z02
 make lernen FALL=T06
+make lernen FALL=T12
 make lernen
 make run-can01
 ```
+
+**Erster Vergleich.** Z02 und T06 unterscheiden sich um eine Millisekunde. Beide melden `OK`. Bei Z02 übernimmt CAN-01 den Wunsch von 50 %, bei T06 erwartet der Test eine Sperre.
 
 **CAN-01 sperrt ab 250 ms ohne neue Abstandsnachricht.** Der AMR sendet `0x110` alle 100 ms. Die Übung überbrückt ein ausgefallenes Telegramm und lässt je Intervall 20 ms Verzögerung zu. Dazu kommt ein Prüftakt Reserve. So ergibt sich die [Zeitgrenze](include/can01.h) von `2 × (100 + 20) + 10 = 250 ms`. Die [Messprotokolle und Annahmen](docs/amr-abgleich.md) erklären die Wahl.
 
@@ -27,7 +37,7 @@ make run-can01
 
 Ein **ungültiges** Abstandstelegramm sperrt schon beim nächsten Aufruf, auch innerhalb der Frist. Andere CAN-Kennungen verlängern die Frist nicht. Ohne Empfang, bei negativem Alter, bei höchstens 200 mm Abstand oder einem Fahrwunsch außerhalb von 0 bis 100 % bleibt der Sollwert null. Ein neuer gültiger Wert wird sofort wieder nach diesen Regeln geprüft.
 
-Die [Zeitdemo](src/c/can01_demo.c) prüft im festen 10-ms-Takt. Bleibt die Nachricht aus, setzt die erste Prüfung ab 250 ms den Sollwert auf 0 %. Je nach Empfangszeitpunkt ist der Wert dann 250 bis 259 ms alt. Die [24 Testfälle](tests/test_can01.c) prüfen die Grenze millisekundengenau. Der Timeout gehört zur lokalen Übung. Ein Sollwert von 0 % belegt keinen mechanischen Stillstand.
+Die [Zeitdemo](src/c/can01_demo.c) prüft im festen 10-ms-Takt. Im [Zeitdiagramm](images/can01-zeitverlauf.svg) läuft die Frist bei 713 ms ab, der erste Aufruf danach sperrt bei 720 ms. Je nach Empfangszeitpunkt ist der Wert dann 250 bis 259 ms alt. Die [24 Testfälle](tests/test_can01.c) prüfen die Grenze millisekundengenau. Der Timeout gehört zur lokalen Übung. Ein Sollwert von 0 % belegt keinen mechanischen Stillstand.
 
 ## Zweite Iteration · Vom AMR-Telegramm zur Bewegung
 
@@ -40,7 +50,9 @@ make run-sensoren
 make run-odometrie
 ```
 
-`make lernen2` prüft 34 Fälle. Mit `FALL` wählst du einen einzelnen Test. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Befehle und die [Übung](docs/lernweg.md) enthält Rechenproben.
+`make lernen2` prüft 34 Fälle. Mit `FALL` wählst du einen einzelnen Test. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Befehle und der [Lernweg](docs/lernweg.md) enthält Rechenproben.
+
+![Der Rohwert bestimmt die Freigabe, der Median dient der Anzeige. Die Odometrie verwendet pro Intervall entweder Raddrehzahlen oder Encoderimpulse.](images/amr-datenfluss.svg)
 
 | Thema | Modul und Vertrag | Tests | Einzelziel |
 | --- | --- | --- | --- |
@@ -87,9 +99,31 @@ Die [Odometrie-Demo](src/cpp/odometry_demo.cpp) rechnet zwei unabhängige Beispi
 | `make matrix` | Vollständige Läufe für C17/C++17, C23/C++20 und C23/C++23 |
 | `make asan` | Alle Programme mit AddressSanitizer und UndefinedBehaviorSanitizer prüfen |
 | `make konventionen` | Format, ausgewählte Namen und öffentliche Header prüfen |
-| `make clean` | Erzeugte Dateien unter `bin/` entfernen |
+| `make doku` | Die [API-Übersicht](docs/api.md) und die Verträge aus [include/](include/) als HTML unter `bin/doxygen/html/index.html` erzeugen |
+| `make pdf` | Anwender- und Entwicklerdokumentation mit Grafiken unter `output/pdf/` erzeugen |
+| `make clean` | `bin/` einschließlich der API-Referenz entfernen. Die Handbücher bleiben erhalten. |
 
-Die Vergleichsläufe brauchen einen Compiler mit Unterstützung für die neueren Sprachstände. `make konventionen` benötigt zusätzlich clang-format, clang-tidy und Doxygen. `make doku` erzeugt die lokale Referenz unter `bin/doxygen/html/index.html`. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Einzelziele und eine freiwillige Gegenprobe mit Python 3.
+`make matrix` braucht Compiler mit Unterstützung für die neueren Sprachstände. `make konventionen` benötigt zusätzlich clang-format, clang-tidy und Doxygen. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Einzelziele und eine freiwillige Gegenprobe mit Python 3.
+
+## Handbücher als PDF erzeugen
+
+`make pdf` verwendet das Makefile, die Schriften und den AMR-Stil aus [unger-robotics/schreiben_md_pdf](https://github.com/unger-robotics/schreiben_md_pdf). Der C- und C++-Build bleibt davon unabhängig. Für den PDF-Bau brauchst du GNU Make, Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3 und qpdf.
+
+Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `46c5580`](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580).
+
+```sh
+git clone https://github.com/unger-robotics/schreiben_md_pdf.git ../schreiben_md_pdf
+make pdf
+```
+
+Bei vorhandener Vorlage genügt `make pdf`. Das Makefile sucht der Reihe nach in `../schreiben_md_pdf`, `../schreiben_md_pdf_github` und `../../latex/schreiben_md_pdf_github`. Für einen anderen Ort gib den Pfad mit `make pdf SCHREIBEN_MD_PDF="/Pfad/zur/Vorlage"` an.
+
+| Markdown-Quelle | Lokale Druckfassung |
+| --- | --- |
+| [docs/anwenderdoku.md](docs/anwenderdoku.md) | `output/pdf/anwenderdoku.pdf` |
+| [docs/entwicklerdoku.md](docs/entwicklerdoku.md) | `output/pdf/entwicklerdoku.pdf` |
+
+Bearbeite die Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handbuecher.sh) arbeitet in einer temporären Kopie der Vorlage, prüft beide PDFs sowie ihre internen Verweise und ersetzt dann die bisherigen Fassungen. Die PDFs bleiben lokal und sind von Git ausgenommen.
 
 ## Projektstruktur
 
@@ -97,9 +131,14 @@ Die Vergleichsläufe brauchen einen Compiler mit Unterstützung für die neueren
 grundlagen_in_c/
 ├── docs/
 │   ├── amr-abgleich.md     AMR-Parameter, Datenformate und Nachweise
+│   ├── anwenderdoku.md     Einstieg, Versuche und Fehlersuche
+│   ├── entwicklerdoku.md   Architektur, Schnittstellen und Prüfungen
+│   ├── api.md              Startseite der Doxygen-Referenz
 │   ├── lernweg.md
 │   └── konventionen/       Vier Leitfäden für die Übungen
+├── images/                 Zeitdiagramm und Datenfluss als SVG
 ├── include/                Öffentliche Schnittstellen mit Doxygen-Verträgen
+├── scripts/handbuecher.sh  Beide Handbücher bauen und prüfen
 ├── src/
 │   ├── c/                  26 C-Programme mit main
 │   ├── cpp/                8 C++-Programme mit main
@@ -118,6 +157,7 @@ grundlagen_in_c/
 │   ├── erwartet/           Sollausgaben
 │   └── konventionen/       Regeln für clang-tidy und Doxygen
 ├── bin/                    Lokale Build-Ausgabe, von Git ignoriert
+├── output/pdf/             Lokale Druckfassungen, von Git ignoriert
 ├── kanban_board.html       Lernfortschritt im Browser
 ├── Makefile
 └── README.md

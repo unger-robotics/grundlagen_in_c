@@ -1,0 +1,27 @@
+# Schnittstellen für Fahrzeugtechnik und Robotik
+
+Starte die Befehle im Projektordner. Die Tests verarbeiten vorbereitete Messwerte. Für den Einstieg genügen `make lernen` für CAN-01 und `make lernen2` für Decoder, Puffer, Filter und Odometrie.
+
+## Abstand auswerten
+
+1. Initialisiere Can01Sample mit `{0}`. Übergib einen CanFrame an can_decode_distance(). Ein fehlerhaftes Abstandstelegramm entwertet die alte Messung. Ein fremder Rahmen lässt sie unverändert.
+2. Bestimme das Alter bei jeder Prüfung aus derselben monotonen Uhr. can01_has_current_sample() prüft Empfang, Gültigkeit und Alter. Ein nahes Hindernis kann einen aktuellen Messwert liefern.
+3. Übergib den Rohwert an can01_command_pct(). Die Funktion sperrt bei höchstens 200 mm Abstand oder ab 250 ms Alter. Vergleiche `make lernen FALL=Z02` mit `make lernen FALL=T06`.
+
+## Fünf Messwerte anzeigen
+
+Initialisiere DistanceRing mit ring_buffer_reset(). Übergib jede neue Probe einmal an median_filter_record(). Beim Timeout leert ein Aufruf mit der gealterten Probe den Verlauf. ring_buffer_get_mm() liest ab dem ältesten Eintrag. median_filter_read_mm() liefert erst bei vollem Fenster einen Median. Prüfe das Verhalten mit `make lernen2 FALL=M07`.
+
+## Lage der Achsmitte berechnen
+
+| Eingang je Intervall | Aufruf | Gegenprobe |
+| --- | --- | --- |
+| CAN-Rahmen `0x210` | can_decode_wheels() und nur bei CAN_DECODE_OK anschließend odometry::integrate_speeds() | `make lernen2 FALL=O09` |
+| Lokale Impulsdifferenzen | odometry::integrate_ticks() mit der Kalibrierung jeder Seite | `make lernen2 FALL=O10` |
+| Linker und rechter Radweg in Metern | odometry::integrate() mit positiver Spurweite | `make lernen2 FALL=O05` |
+
+Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis enthält eine neue odometry::Pose. Der Gierwinkel zählt nach links positiv.
+
+## Rechnen und Speicher verwalten
+
+`make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

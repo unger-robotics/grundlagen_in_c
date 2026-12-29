@@ -1,6 +1,6 @@
 # Lernweg · Vom Messwert zum Sollwert
 
-[Startseite](../README.md) · [CAN-01 mit allen Prüffällen](konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
+[Startseite](../README.md) · [Anwenderdokumentation](anwenderdoku.md) · [Entwicklerdokumentation](entwicklerdoku.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
 
 **Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 verwendet zusätzlich C++17.
 
@@ -39,6 +39,10 @@ Lies die Bedingungen in [can01.c](../src/can01.c) und begründe die Vergleichsop
 ## 3. Zeit und Reaktion auseinanderhalten
 
 Starte `make run-can01`. Die [Demo](../src/c/can01_demo.c) prüft den letzten Empfang alle 10 ms und gibt ausgewählte Aufrufe aus. `0x110` kommt nominell alle 100 ms. Die [Zeitgrenze](../include/can01.h) lässt einen Ausfall zu. Zwei Intervalle mit jeweils 20 ms Verzögerung plus ein Prüftakt ergeben 250 ms.
+
+![Zwei ausgefallene Nachrichten nach dem Empfang bei 463 ms. Die Frist endet bei 713 ms, die Prüfung bei 720 ms sperrt.](../images/can01-zeitverlauf.svg)
+
+Decke den unteren Teil des Diagramms ab. Berechne aus dem letzten Empfang und dem 10-ms-Raster, wann der Sollwert auf 0 % fällt und wann er wieder auf 37 % steigt.
 
 | Zeitpunkt | Beobachtung | Sollwert bei 37 % Wunsch |
 | --- | --- | ---: |
@@ -133,5 +137,7 @@ Nach vier Viertelkreisen stimmt die Position wieder mit dem Start überein, der 
 ## 8. Ergebnisse prüfen und weiterlernen
 
 Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Führe anschließend `make check` aus, damit auch die erste Iteration und die festen Ausgaben geprüft werden. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
+
+**Vom Versuch zum eigenen Code.** Öffne nach `make doku` die [API-Übersicht](api.md) in der erzeugten Fassung unter `bin/doxygen/html/index.html`. Folge `can_decode_distance()` und `can01_command_pct()` zu den Verträgen. Übersetze dann das C17-Beispiel aus Kapitel 3 der [Entwicklerdokumentation](entwicklerdoku.md). Begründe, warum sich die Ausgabe ändert, obwohl die vier Datenbytes gleich bleiben.
 
 Weitere Übungsideen sind die [binäre Suche](../src/c/suchen.c) mit Kennlinieninterpolation, PID-Regelung, das kinematische Einspurmodell sowie Pfadplanung und Sensorfusion.

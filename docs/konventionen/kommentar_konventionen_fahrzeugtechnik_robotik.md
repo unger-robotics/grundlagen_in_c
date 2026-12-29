@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 6 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md)
+**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
 
 **Leitfrage – Was muss beim Aufruf einer Funktion bekannt sein, damit ihr Ergebnis richtig verwendet wird?**
 
@@ -228,7 +228,9 @@ Für einen Roboter mit Differenzialantrieb gilt eine andere Kinematik. Dort best
 
 ### Doxyfile für die Dokumentationsprüfung
 
-`make doku` prüft alle öffentlichen Header unter `include/` mit dem [Doxyfile](../../tests/konventionen/Doxyfile). Fehlende Dokumentation oder unvollständige Parameterbeschreibungen sollen den Lauf fehlschlagen lassen. Die lokale HTML-Ausgabe beginnt unter `bin/doxygen/html/index.html` und kann jederzeit neu erzeugt werden.
+`make doku` prüft alle öffentlichen Header unter `include/` mit dem [Doxyfile](../../tests/konventionen/Doxyfile). Fehlende Dokumentation oder unvollständige Parameterbeschreibungen lassen den Lauf fehlschlagen. Öffne anschließend `bin/doxygen/html/index.html`. Die [Startseite](../api.md) verknüpft die Funktionen mit den passenden Tests.
+
+Prüfe am Beispiel `median_filter_read_mm()`, ob der Rückgabewert und der Zustand des Ausgabewerts bei einem unvollständigen Fenster klar sind. Die [Entwicklerdokumentation](../entwicklerdoku.md) zeigt den Aufruf im Ablauf. Der vollständige Vertrag steht im [Header](../../include/median_filter.h).
 
 Für neue Header `@file` und eine kurze Beschreibung vorsehen. Jede öffentliche Funktion bekommt `@brief`, je Parameter einen Eintrag `@param` und bei einem Rückgabewert `@return`. Modellannahmen und Fehlerreaktionen in verständlicher Sprache ergänzen. `make konventionen` prüft außerdem Formatierung und ausgewählte Namen. Die Funktion selbst prüft `make check`.
 

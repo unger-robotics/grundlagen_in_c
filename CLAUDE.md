@@ -24,11 +24,17 @@ make matrix
 make asan
 ```
 
-Die Grundstände sind C17 und C++17. `make matrix` ergänzt C23 mit C++20 und C++23. Die Grundprogramme liegen direkt unter `bin/`, weitere Profile in Unterordnern. `make run-array` führt ein Programm aus, `make debug-array` startet LLDB. `make clean` entfernt die Build-Ausgaben.
+Die Grundstände sind C17 und C++17. `make matrix` ergänzt C23 mit C++20 und C++23. Die Grundprogramme liegen direkt unter `bin/`, weitere Profile in Unterordnern. `make run-array` führt ein Programm aus, `make debug-array` startet LLDB. `make clean` entfernt `bin/` einschließlich der HTML-Referenz.
 
 `make test` bündelt die C- und C++-Tests. Neue Selbsttests in die betreffenden Make-Ziele aufnehmen. Ein fehlgeschlagener Test beendet das Programm mit einem Fehlerstatus. Für feste Ausgaben dient `make vergleich`. Nach `make erwartet-<name>` jede neue Soll-Datei von Hand prüfen. Adressen in `array` und `zeiger` wechseln pro Lauf.
 
 `class-person-v02` und `datei-io` schreiben `personen.txt` und `zahlen.txt` in den Arbeitsordner. Die automatisierten Prüfungen benutzen temporäre Ordner. Generierte Dateien sind von Git ausgenommen. Siehe [Testleitfaden](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md).
+
+## Dokumentation pflegen
+
+Die [Anwenderdokumentation](docs/anwenderdoku.md) beschreibt Versuche mit erwarteten Ergebnissen. Die [Entwicklerdokumentation](docs/entwicklerdoku.md) erklärt Datenfluss, Schnittstellen und Prüfungen. Bei Änderungen an Grenzwerten, Fall-IDs oder Ausgaben auch die [Grafiken](images/), den [Lernweg](docs/lernweg.md) und die README abgleichen.
+
+`make doku` erzeugt die [API-Startseite](docs/api.md) und die Referenz aus den Headern. `make pdf` baut beide Handbücher mit der [separaten Vorlage](https://github.com/unger-robotics/schreiben_md_pdf) in `output/pdf/`. Bei Bedarf `SCHREIBEN_MD_PDF` setzen. Die [Bauanleitung](README.md#handbücher-als-pdf-erzeugen) nennt die Werkzeuge. Vor der Weitergabe alle Seiten auf Umbrüche, Tabellen und lesbare Beschriftungen prüfen. Nur die Quellen gehören ins Repository.
 
 ## Stil
 
