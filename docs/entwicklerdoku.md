@@ -1,7 +1,7 @@
 ---
 titel: "Entwicklerdokumentation"
 untertitel: "Grundlagen in C und C++ für Fahrzeugtechnik und Robotik"
-tags: [C17, C++17, CAN, PID, Softwaretests]
+tags: [C17, C++17, CAN, PID, Kinematik, Softwaretests]
 ---
 
 # Entwicklerdokumentation
@@ -10,24 +10,25 @@ tags: [C17, C++17, CAN, PID, Softwaretests]
 
 ## 1 Den Ausgangsstand prüfen
 
-Starte im Projektordner mit GNU Make ab 3.81 und Compilern für C17 und C++17. Auf dem Mac genügen die Xcode Command Line Tools.
+Starte im Projektordner mit GNU Make ab 3.81, C17 und C++17.
 
 ```sh
 make check
 make lernen FALL=T06
 make lernen2 FALL=M07
 make lernen3 FALL=P20
+make lernen4 FALL=K19
 ```
 
-`make check` startet 41 Programme und vergleicht 30 Ausgaben. Die 78 Fachtests prüfen CAN-01 (24), Messreihen und Odometrie (34) sowie die Regelung (20).
+`make check` startet 44 Programme und vergleicht 31 Ausgaben. Die 100 Fachtests prüfen CAN-01 (24), Messreihen und Odometrie (34), Regelung (20) und Kinematik (22).
 
-**T06** prüft den Timeout, **M07** den Neustart des Filters und **P20** die Sperre beider Radregler über CAN-01.
+**T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01 und **K19** die Radziele am Regler.
 
-**Zeitmodell.** Zwei Intervalle zu 100 ms mit je 20 ms Jitter ergeben 240 ms (`CAN01_WAIT_MS`). Mit 10 ms Reserve sperrt CAN-01 ab 250 ms (`CAN01_TIMEOUT_MS`). Negative Alterswerte sperren ebenfalls.
+**Zeitmodell.** Zwei Zyklen zu 100 ms mit je 20 ms Jitter und 10 ms Reserve ergeben 250 ms. Ab dieser Grenze oder bei negativem Alter sperrt CAN-01.
 
 > [!NOTE] Arbeitsverzeichnis
 >
-> `make check` prüft Dateien in temporären Ordnern. Direkt gestartet schreiben `datei-io` und `class-person-v02` in den aktuellen Ordner.
+> `make check` nutzt temporäre Ordner. Direkt gestartet schreiben `datei-io` und `class-person-v02` ins aktuelle Verzeichnis.
 
 <!-- Seitenumbruch -->
 
@@ -46,7 +47,7 @@ Die Demos in `src/c/` und `src/cpp/` liefern Beispieldaten an Module in `src/`. 
 
 `src/can_decode.c` setzt vier Bytes zu einem `uint32_t` zusammen. `memcpy` kopiert die Bits in einen `float`. Das vermeidet einen Zugriff über einen falsch ausgerichteten Zeiger und setzt für beide Typen dieselbe Byteordnung voraus.
 
-**Sprachgrenze.** Der C-Compiler erzeugt `can_decode.o`. Das Makefile bindet dieses Objekt auch in die C++-Programme ein. `extern "C"` im Header erhält die C-Sprachbindung. Bei einem fehlenden Symbol zuerst die Objektdatei und die Sprachbindung prüfen.
+**Sprachgrenze.** Der C-Compiler erzeugt `can_decode.o` und `diff_drive.o`. Die C++-Tests binden das jeweilige Objekt ein. V01 und V02 integrieren die Radziele als ideal erreichte Drehzahlen. `extern "C"` im Header erhält die C-Sprachbindung. Bei einem fehlenden Symbol zuerst die Objektdatei und die Sprachbindung prüfen.
 
 <!-- Seitenumbruch -->
 
@@ -187,7 +188,54 @@ Die ungefilterte Fehleränderung beträgt zuerst +50 und dann −50 rad/s². Der
 
 <!-- Seitenumbruch -->
 
-## 7 Eine Änderung absichern
+## 7 Die inverse Kinematik einbinden
+
+`diff_drive_inverse` rechnet mit Radius $r = 0{,}032835$ m und Spurweite $b = 0{,}178$ m für den AMR. $v$ gilt an der Achsmitte, $\Omega$ um die Hochachse. Links ist die positive Drehrichtung (Unger 2026c).
+
+$$
+\omega_L = \frac{v - \Omega b/2}{r}, \qquad
+\omega_R = \frac{v + \Omega b/2}{r}.
+$$
+
+`diff_drive_amr_targets` stoppt bei Beträgen unter 0,01 m/s und 0,01 rad/s. Sonst skaliert das Motorlimit (0 bis 100 %) beide Rohwerte. Bei einem Ziel außerhalb von ±50 rad/s verwirft die Übung das Paar.
+
+**Probe in `bin/fahrt.c`** · Drehpunkt am linken Rad, zweimal null Ticks pro Seite.
+
+```c
+#include "diff_drive.h"
+#include "wheel_control.h"
+#include <stdio.h>
+
+int main(void) {
+  const DriveCommand command = {0.089F, 1, 100};
+  WheelTargets targets;
+  const bool valid = diff_drive_amr_targets(command, &targets);
+  WheelControl drive = {0};
+  WheelControlInput input = {
+      .enabled = valid, .has_ticks = true, .elapsed_s = 0.02F,
+      .left_target_radps = targets.left_target_radps,
+      .right_target_radps = targets.right_target_radps};
+  for (int step = 0; step < 2; ++step) {
+    if (!wheel_control_step(&drive, wheel_pid_amr_gains(), input))
+      return 1;
+    printf("%d / %d\n", drive.left.pwm.motor_counts,
+           drive.right.pwm.motor_counts);
+  }
+  return valid ? 0 : 1;
+}
+```
+
+```sh
+cc -std=c17 -Iinclude bin/fahrt.c src/diff_drive.c \
+  src/wheel_control.c src/wheel_pid.c -lm -o bin/fahrt
+./bin/fahrt
+```
+
+**K19** erwartet `0 / 0` und `0 / 35`. Verknüpfe `valid` im laufenden Modell mit der äußeren Freigabe. Fehler (`false`) und Stopp (`true`) liefern zwei Nullen. Übergib auch die Sperre an PID-01, damit die alte PWM entfällt (K20, Codex 2026, Probe 4).
+
+<!-- Seitenumbruch -->
+
+## 8 Eine Änderung absichern
 
 **Grenzfall zuerst.** Prüfe vor einer Änderung an der Zeitgrenze, welche Tests den Unterschied erkennen. Z02 und T06 halten Abstand, Fahrwunsch und Signalqualität konstant. Würde CAN-01 auch bei 250 ms freigeben, meldete T06 einen Istwert von 50 % bei erwarteten 0 %.
 
@@ -221,7 +269,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 
 <!-- Seitenumbruch -->
 
-## 8 Prüfen und dokumentieren
+## 9 Prüfen und dokumentieren
 
 | Ziel | Prüfumfang oder Ausgabe |
 | --- | --- |
@@ -232,7 +280,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 | `make doku` | API unter `bin/doxygen/html/index.html` |
 | `make pdf` | Beide Handbücher unter `output/pdf/` |
 
-`make amr-abgleich` prüft mit einer lokalen Kopie von `amr-autonomy-lab` den C17-Regler und die PWM gegen die C++-Originale. Setze `AMR_PROJEKT` auf den Projektordner. Die Standardtests laufen eigenständig.
+`make amr-abgleich` vergleicht Kinematik, PID und PWM mit den C++-Headern. Setze `AMR_PROJEKT` auf die lokale Kopie von `amr-autonomy-lab`.
 
 **Druckfassung.** Lege `schreiben_md_pdf` neben das Lernprojekt oder gib den Pfad an (Unger 2026b). Verwende Pandoc ab 3.10 und XeLaTeX mit `siunitx` und `pdflscape`. Für die Grafiken und Prüfungen brauchst du `rsvg-convert`, Python 3 und qpdf.
 
@@ -240,16 +288,16 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 make pdf SCHREIBEN_MD_PDF=../schreiben_md_pdf
 ```
 
-Bearbeite die Texte in `docs/` und die SVGs in `images/`. `scripts/handbuecher.sh` baut in einer temporären Kopie der Vorlage. Es ersetzt die Druckfassungen nach der Prüfung beider PDFs und ihrer internen Sprungziele. Kontrolliere danach das Seitenbild.
+`scripts/handbuecher.sh` baut beide PDFs in einer Kopie der Vorlage. Erst nach der Prüfung aller Sprungziele ersetzt es die Druckfassungen. Prüfe das Seitenbild.
 
 **Lokal geprüft** (Codex 2026, Probe 2) · macOS 27.3.1 auf arm64, SDK 27.3, Apple Clang 21.0.0, GNU Make 3.81, LLVM-Werkzeuge 23.1.8, Doxygen 1.18.0, Pandoc 3.15, TeX Live 2026, rsvg-convert 2.63.5, Python 3.9.6 und qpdf 12.4.4.
 
 # Quellen
 
-Codex (2026). *Lokale Prüfungen mit GPT-6.* CAN-01 (1), Werkzeugversionen und Dokumentbau (2), PID-Simulation und Reglervergleich (3), 29.12.2026.
+Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), Kinematik (4), 29.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
 Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 46c5580](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580), abgerufen am 29.12.2026.
 
-Unger, J. (2026c). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `pid_controller.hpp`, `motor_pwm.hpp` und `main.cpp`. Lokaler Stand `325c98b7ead5`.
+Unger, J. (2026c). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `pid_controller.hpp`, `motor_pwm.hpp`, `diff_drive_kinematics.hpp` und `main.cpp`. Lokaler Stand `325c98b7ead5`.

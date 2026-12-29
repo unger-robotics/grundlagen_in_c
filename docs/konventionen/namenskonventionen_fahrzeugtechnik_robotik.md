@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Namenskonventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
+**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
 
 **Leitfrage – Welche Information muss bereits der Name liefern?**
 
@@ -62,6 +62,22 @@ Die [Regelung](../../include/wheel_control.h) verwendet `wheel_control_` für da
 | `control_ratio` | Normierte Stellgröße von −1 bis +1 |
 | `report_counts`, `motor_counts` | Vorzeichenbehaftete Schritte vor bzw. nach der PWM-Totzone |
 | `has_ticks` | Für beide Räder liegt ein neues Fenster vor. Null Ticks sind ein gültiger Messwert. |
+
+### Vom Fahrwunsch zur Raddrehzahl
+
+Das Modul [diff_drive](../../include/diff_drive.h) unterscheidet den Wunsch an der Achsmitte, die Geometrie und die beiden Radziele. Öffentliche Funktionen beginnen mit `diff_drive_`.
+
+| Name | Bedeutung |
+| --- | --- |
+| `DriveCommand.velocity_x_mps` | Gerichtete Längsgeschwindigkeit der Achsmitte in m/s, vorwärts positiv |
+| `yaw_rate_radps` | Gierrate des gesamten Fahrzeugs um z in rad/s, links positiv. Das Feld `yaw_rad` der Odometrie enthält einen Winkel. |
+| `motor_limit_pct` | Gemeinsames Limit in Prozent. Der interne Faktor `scale` ist dimensionslos. |
+| `DriveGeometry.wheel_radius_m` | Radius in m, halb so groß wie der Durchmesser `wheel_diameter_m` |
+| `track_width_m`, `offset_mps` | Spurweite in m und Geschwindigkeitsanteil aus der halben Spurweite mal Gierrate in m/s |
+| `WheelTargets` | Paar aus `left_target_radps` und `right_target_radps` vor der Rampe. `WheelSpeeds` enthält Messwerte. |
+| `DIFF_DRIVE_STOP_MPS`, `DIFF_DRIVE_STOP_RADPS` | Getrennte Stoppschwellen mit gleichem Zahlenwert und unterschiedlichen Einheiten |
+
+Der [AMR-Fahrknoten](../amr-abgleich.md) liest `linear.x` und `angular.z`. Diese vorgegebenen Feldnamen bleiben an der ROS-Schnittstelle erhalten. Das Lernprojekt übernimmt nur die beiden Zahlen und das separate Motorlimit.
 
 Die folgenden Beispiele für ROS 2, C++ und Python zeigen den Transfer in spätere Übungen. Für den lokalen Build werden nur C und C++ benötigt.
 
@@ -215,7 +231,7 @@ def is_within_lane(
 
 ## 4. Automatische Prüfung
 
-`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
+`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung, inverse Kinematik und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
 
 Die Prüfung erkennt Schreibweisen. Prüfe beim Lesen des Codes zusätzlich das Modulpräfix, die Einheit und die Umrechnung von Rohwerten. Auch `sample_age_ms` kann falsch berechnet sein. Vergleiche bei der [Demo](../../src/c/can01_demo.c) den Empfang bei 3 ms mit dem Aufruf bei 50 ms. Das Alter muss 47 ms betragen.
 

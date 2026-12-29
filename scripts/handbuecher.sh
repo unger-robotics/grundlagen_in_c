@@ -20,14 +20,15 @@ trap 'exit 1' INT TERM HUP
 cp "$template_dir/Makefile" "$work/"
 cp -R "$template_dir/latex" "$work/"
 mkdir "$work/docs" "$work/images"
-cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg images/pid-regelverlauf.svg "$work/images/"
+cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg images/pid-regelverlauf.svg \
+  images/kinematik-differentialantrieb.svg "$work/images/"
 
 # Nur für die Druckfassung werden die mit schmalem geschütztem Leerzeichen
 # verbundenen Messwerte an siunitx übergeben. GitHub zeigt die gleichen Einheiten.
 for name in anwenderdoku entwicklerdoku; do
   sed -E -e 's/^<!-- Seitenumbruch -->$/\\newpage/' \
     -e 's/^(!\[.*\]\(.*\.svg\))$/\1{.hoch}/' \
-    -e 's@([0-9]+(,[0-9]+)?) (ms|mm|m|rad/s|rad)@\\qty{\1}{\3}@g' \
+    -e 's@([0-9]+(,[0-9]+)?) (ms|mm|m/s|m|rad/s|rad)@\\qty{\1}{\3}@g' \
     -e 's@([0-9]+) %@\\qty{\1}{\\percent}@g' \
     "docs/$name.md" > "$work/docs/$name.md"
 done

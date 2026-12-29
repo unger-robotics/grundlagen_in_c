@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 450" role="img" aria-labelledby="title desc">
+  <title id="title">Drei Linksdrehungen bei gleicher Gierrate von 1 rad/s</title>
+  <desc id="desc">Draufsicht, vorwärts nach oben. Der grüne Drehpunkt wandert von der Achsmitte über das linke Rad nach außen. Links wechselt die Raddrehzahl von minus 2,71 über null auf plus 2,71 rad/s. Rechts steigt sie von 2,71 über 5,42 auf 8,13 rad/s.</desc>
+  <defs>
+    <!-- Die Radmitten liegen 124 Zeichnungseinheiten auseinander. -->
+    <g id="drive">
+      <path d="M-46 34V-40L-24-58H24L46-40V34Q46 42 38 42H-38Q-46 42-46 34Z" fill="#fff" stroke="#90a6b8" stroke-width="2.5"/>
+      <path d="M-62 0H62" stroke="#607789" stroke-width="4"/>
+      <path d="M-11-30L0-41L11-30" fill="none" stroke="#607789" stroke-width="4"/>
+      <circle r="5" fill="#607789"/>
+      <rect x="-76" y="-25" width="28" height="50" rx="6" fill="#d2e8fa" stroke="#0967a4" stroke-width="2.5"/>
+      <rect x="48" y="-25" width="28" height="50" rx="6" fill="#fbe4d7" stroke="#b54814" stroke-width="2.5"/>
+    </g>
+    <g id="center">
+      <circle r="10" fill="#00805b" stroke="#fff" stroke-width="3"/>
+      <circle r="3" fill="#fff"/>
+    </g>
+    <path id="arrow" d="M-10 15L0 0L10 15Z"/>
+  </defs>
+  <rect width="1080" height="450" rx="18" fill="#f3f7fa"/>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle" fill="#1a3043" font-size="23">
+    <g font-weight="bold" font-size="25">
+      <text x="180" y="40">Auf der Stelle</text>
+      <text x="540" y="40">Um das linke Rad</text>
+      <text x="900" y="40">Linksbogen</text>
+    </g>
+    <text x="180" y="74">0 m/s</text>
+    <text x="540" y="74">0,089 m/s</text>
+    <text x="900" y="74">0,178 m/s</text>
+    <path d="M360 26V370M720 26V370M25 391H1055" stroke="#c5d3df" stroke-width="2"/>
+    <g fill="#006c4e" font-size="21">
+      <text x="109" y="126">Radius 0 mm</text>
+      <text x="469" y="126">Radius 89 mm</text>
+      <text x="832" y="126">Radius 178 mm</text>
+    </g>
+    <g transform="translate(180 256)">
+      <use xlink:href="#drive"/>
+      <use xlink:href="#center"/>
+      <path d="M-62 0V42" stroke="#0967a4" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(-62 54) rotate(180)" fill="#0967a4"/>
+      <path d="M62 0V-42" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" x="62" y="-54" fill="#b54814"/>
+    </g>
+    <g transform="translate(540 256)">
+      <use xlink:href="#drive"/>
+      <use xlink:href="#center" x="-62"/>
+      <path d="M62 0V-96" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" x="62" y="-108" fill="#b54814"/>
+    </g>
+    <g transform="translate(900 256)">
+      <path d="M-124 0H-62" stroke="#607789" stroke-dasharray="6 4" stroke-width="2.5"/>
+      <use xlink:href="#drive"/>
+      <use xlink:href="#center" x="-124"/>
+      <path d="M-62 0V-42" stroke="#0967a4" stroke-width="7"/>
+      <use xlink:href="#arrow" x="-62" y="-54" fill="#0967a4"/>
+      <path d="M62 0V-150" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" x="62" y="-162" fill="#b54814"/>
+    </g>
+    <path d="M109 138V160L152 212V230L174 249M469 138V160L478 246M832 138V160L776 246" fill="none" stroke="#00805b" stroke-width="2" stroke-dasharray="6 4"/>
+    <g font-weight="bold">
+      <g fill="#0967a4">
+        <text x="118" y="356">−2,71</text>
+        <text x="478" y="356">0</text>
+        <text x="838" y="356">+2,71</text>
+      </g>
+      <g fill="#a8400e">
+        <text x="242" y="356">+2,71</text>
+        <text x="602" y="356">+5,42</text>
+        <text x="962" y="356">+8,13</text>
+      </g>
+    </g>
+    <g text-anchor="start" font-size="22">
+      <use xlink:href="#center" x="46" y="420"/>
+      <text x="64" y="427">Drehpunkt</text>
+      <text x="243" y="427">Gierrate +1 rad/s</text>
+      <text x="498" y="427">Radziele in rad/s</text>
+      <text x="735" y="427" fill="#0967a4">Linkes Rad</text>
+      <text x="900" y="427" fill="#a8400e">Rechtes Rad</text>
+    </g>
+  </g>
+</svg>

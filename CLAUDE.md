@@ -10,6 +10,7 @@
 - `src/funktionen.c` stellt die Rechenbeispiele bereit. Die Programme `verkettete-liste` und `test-speicher` nutzen beide `src/liste.c`.
 - Die [Sensordemo](src/c/sensor_demo.c) trennt den gleitenden Median für die Anzeige vom Rohwert für CAN-01. Beide Demos verwenden denselben [C-Decoder](src/can_decode.c) für `0x110` und `0x210`. Die [Odometrie](src/odometry.cpp) trennt lokale Impulsdifferenzen von den bereits kalibrierten CAN-Drehzahlen. Die [AMR-Unterlagen](docs/amr-abgleich.md) belegen Kennungen und Fahrparameter. Demo-Eingaben, Timeout und Abstandsgrenze sind Festlegungen der Übung.
 - [PID-01](include/wheel_pid.h) und die [Radregelung](include/wheel_control.h) bilden den 20-ms-Takt des AMR mit lokalen Encoderzuwächsen ab. Die [gemeinsame Kalibrierung](include/drive_calibration.h) gilt auch für die Odometrie. Bei Änderungen an der Simulation die [Sollausgabe](tests/erwartet/pid_demo.txt) unabhängig prüfen und mit `make pid-diagramm` die Abbildung aus den CSV-Werten regenerieren. Die AMR-Vorgabe bleibt PI, der aktive D-Anteil ist ein Vergleichsversuch mit `make run-pid-d`. `make amr-abgleich` setzt die lokale AMR-Arbeitskopie voraus.
+- [KIN-01](include/diff_drive.h) übersetzt Längsgeschwindigkeit und Gierrate in zwei Radziele. Die AMR-Variante prüft den Stopp vor dem Motorlimit. Die [C-Fälle](tests/test_kinematics.c) decken auch die Übergabe an PID-01 ab. Die [C++-Gegenprobe](tests/test_motion.cpp) bindet `diff_drive.o` ein und vergleicht die ideale Bewegung mit der Odometrie. Bei Änderungen an der Geometrie die [zehn Manöver](tests/erwartet/kinematics_demo.txt), den [Lastversuch](tests/erwartet/pid_demo.txt) und die [Skizze](images/kinematik-differentialantrieb.svg) prüfen.
 
 ## Prüfungen
 
@@ -22,6 +23,9 @@ make run-odometrie
 make lernen3
 make run-pid
 make vergleich-pid_demo
+make lernen4
+make run-kinematik
+make vergleich-kinematics_demo
 make check
 make konventionen
 make matrix

@@ -1,7 +1,7 @@
 ---
 titel: "Anwenderdokumentation"
 untertitel: "Grundlagen in C und C++ für Fahrzeugtechnik und Robotik"
-tags: [C17, C++17, CAN, PID, Robotik]
+tags: [C17, C++17, CAN, PID, Kinematik, Robotik]
 ---
 
 # Anwenderdokumentation
@@ -148,7 +148,35 @@ Beide Räder sollen 4 rad/s erreichen. Die gestrichelte Linie zeigt den schrit
 
 <!-- Seitenumbruch -->
 
-## 6 Fehler finden und Fortschritt festhalten
+## 6 Aus dem Fahrwunsch zwei Radziele berechnen
+
+Die ersten Spalten zeigen die Geschwindigkeit der Achsmitte und die Gierrate. Eine positive Gierrate dreht den Roboter von oben gesehen nach links.
+
+![Bei gleicher Gierrate wandert der Drehpunkt nach links. Vorwärts ist oben.](../images/kinematik-differentialantrieb.svg)
+
+**Welches Rad steht still?** Die Spurweite beträgt 178 mm. Von der Achsmitte bis zum linken Rad sind es also 89 mm (Unger 2026b). Bei 1 rad/s und 0,089 m/s fällt der Drehpunkt genau auf dieses Rad. Links siehst du null, rechts 5,42104 rad/s.
+
+```sh
+make run-kinematik
+./bin/kinematics_demo 0.178 1 50
+make lernen4 FALL=K12
+make lernen4 FALL=V01
+```
+
+**Selbst ausprobieren.** Gib Geschwindigkeit in m/s, Gierrate in rad/s und optional das Motorlimit in Prozent ein. Verwende den Dezimalpunkt. Ohne die dritte Zahl gilt 100 %. Ändere die Gierrate von 1 auf −1. Welche Spalten tauschen die Werte?
+
+| Linksbogen | Links in rad/s | Rechts in rad/s |
+| --- | ---: | ---: |
+| Rohwert | 2,71052 | 8,13157 |
+| Ziel bei 50 % | 1,35526 | 4,06578 |
+
+**K12** halbiert beide Ziele. Rechts bleibt das Rad dreimal so schnell wie links. In **V01** dauert derselbe Bogen zwei Sekunden statt einer, wenn beide Räder die Ziele sofort und ohne Schlupf erreichen.
+
+**Zurück zu Kapitel 5.** Bei 0,13134 m/s geradeaus siehst du vor der Rampe links und rechts je 4 rad/s. Vergleiche diese Ziele mit den Istwerten aus `make run-pid`.
+
+<!-- Seitenumbruch -->
+
+## 7 Fehler finden und Fortschritt festhalten
 
 **Welcher Befehl passt zur Aufgabe?**
 
@@ -158,18 +186,19 @@ Beide Räder sollen 4 rad/s erreichen. Die gestrichelte Linie zeigt den schrit
 | Telegramm dekodieren | `make lernen2 FALL=D01` |
 | Alle 34 Fälle der zweiten Übung prüfen | `make lernen2` |
 | Alle 20 Reglerfälle prüfen | `make lernen3` |
+| Alle 22 Fälle zur Kinematik prüfen | `make lernen4` |
 | 200 Regelschritte als CSV anzeigen | `make -s pid-csv` |
 | Alle Beispiele und Vergleiche prüfen | `make check` |
 
 **Fehler eingrenzen**
 
 - **Make findet kein Ziel.** Prüfe mit `pwd` und `ls`, ob du im Projektordner mit dem Makefile bist. Bei `O10` steht zuerst der Buchstabe O, am Ende die Ziffer Null.
-- **Unbekannter Fall.** T, Z und E gehören zu `make lernen`. D, R, M und O gehören zu `make lernen2`. P gehört zu `make lernen3`. Wähle jeweils eine Kennung.
+- **Unbekannter Fall.** T, Z und E gehören zu `make lernen`. D, R, M und O gehören zu `make lernen2`. P gehört zu `make lernen3`, K und V zu `make lernen4`.
 - **Ausgabe weicht ab.** Bei `make vergleich-pid_demo` steht ein Minus vor der erwarteten Zeile und ein Plus vor der aktuellen. Prüfe den ersten Unterschied.
 
 **Lernboard benutzen**
 
-Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Raddrehzahlregelung**. Kopiere den Befehl einer Karte ins Terminal. Notiere Vorhersage und Ergebnis und verschiebe die Karte in **Erledigt**.
+Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Inverse Kinematik**. Kopiere den Befehl einer Karte ins Terminal. Notiere Vorhersage und Ergebnis und verschiebe die Karte in **Erledigt**.
 
 Das Board speichert den Fortschritt im Browserprofil. **Als PDF exportieren** öffnet den Druckdialog. **Zuruecksetzen** verwirft nach Bestätigung deine Änderungen am Board.
 
@@ -179,4 +208,4 @@ Codex (2026). *Lastversuch.* Simulation mit `src/c/pid_demo.c`, 29.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
-Unger, J. (2026b). *AMR-Fahrknoten 4.3.0.* Lokale Konfiguration `config_drive.h` und `motor_pwm.hpp`, Stand `325c98b7ead5`.
+Unger, J. (2026b). *AMR-Fahrknoten 4.3.0.* Lokale Konfiguration `config_drive.h`, `motor_pwm.hpp` und `diff_drive_kinematics.hpp`, Stand `325c98b7ead5`.

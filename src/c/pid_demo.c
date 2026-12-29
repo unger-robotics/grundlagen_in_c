@@ -1,4 +1,5 @@
 // ju -- 29-Dez-26 -- pid_demo.c
+#include "diff_drive.h"
 #include "drive_calibration.h"
 #include "wheel_control.h"
 #include <stdio.h>
@@ -31,6 +32,11 @@ int main(int argc, char **argv) {
     fprintf(stderr, "Aufruf: %s [--csv | --with-d]\n", argv[0]);
     return 2;
   }
+  // Der Geradeauswunsch ergibt mit der AMR-Kalibrierung auf beiden Seiten 4 rad/s.
+  const DriveCommand command = {.velocity_x_mps = 0.13134F, .motor_limit_pct = 100.0F};
+  WheelTargets targets;
+  if (!diff_drive_amr_targets(command, &targets))
+    return 1;
   ModelWheel left = {0}, right = {0};
   WheelControl drive = {0};
   WheelPidGains gains = wheel_pid_amr_gains();
@@ -51,12 +57,11 @@ int main(int argc, char **argv) {
     // Das vergangene Fenster gehört zur vorigen PWM. Last rechts von 1,2 bis 2,4 Sekunden.
     const bool loaded = time_ms > 1200 && time_ms <= 2400;
     const bool enabled = time_ms < 3200;
-    const float target_radps = enabled ? 4.0F : 0.0F;
     const WheelControlInput input = {
         .enabled = enabled,
         .has_ticks = true,
-        .left_target_radps = target_radps,
-        .right_target_radps = target_radps,
+        .left_target_radps = enabled ? targets.left_target_radps : 0.0F,
+        .right_target_radps = enabled ? targets.right_target_radps : 0.0F,
         .left_ticks = advance(&left, drive.left.pwm.motor_counts, 10.0, AMR_LEFT_TICKS_PER_REV),
         .right_ticks = advance(&right, drive.right.pwm.motor_counts, loaded ? 6.0 : 10.0,
                                AMR_RIGHT_TICKS_PER_REV),
@@ -68,7 +73,7 @@ int main(int argc, char **argv) {
 
     const WheelLoop *left_loop = &drive.left, *right_loop = &drive.right;
     if (csv) {
-      printf("%d,%.3f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d\n", time_ms, target_radps,
+      printf("%d,%.3f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d\n", time_ms, input.left_target_radps,
              left_loop->setpoint_radps, left_loop->measured_radps, right_loop->measured_radps,
              left_loop->pid.control_ratio, right_loop->pid.control_ratio,
              left_loop->pwm.motor_counts, right_loop->pwm.motor_counts, loaded);

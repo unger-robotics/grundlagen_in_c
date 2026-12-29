@@ -40,6 +40,22 @@ Ein fehlendes Telegramm verlängert die Wartezeit bis zur nächsten regulären N
 
 Die Schwelle gilt für die lokale C-Übung. Der ROS-2-Knoten `amr/scripts/cliff_safety_node.py` hat mit `SENSOR_TIMEOUT_S = 0.5` eine eigene Überwachung für Sensorthemen. Sie bleibt unverändert.
 
+## Wie entstehen die Radziele?
+
+Die folgenden Pfade liegen unter `amr/mcu_firmware/drive_node/`. Der lokale Stand des Fahrknotens ist Drive 4.3.0. [KIN-01](../include/diff_drive.h) verarbeitet vorbereitete Eingaben ohne ROS 2 oder Verbindung zum Roboter.
+
+| Schritt | Lokale Quelle | Umsetzung |
+| --- | --- | --- |
+| Fahrwunsch | `src/main.cpp`, Empfang von `/cmd_vel` | `linear.x` in m/s entlang der Fahrzeugachse, `angular.z` als Gierrate in rad/s um die nach oben gerichtete z-Achse |
+| Geometrie | `include/config_drive.h` | `wheel_radius` ist der halbe Durchmesser, `wheel_base` die Spurweite zwischen den Radmitten. Beide Maße stammen im Lernprojekt aus [drive_calibration.h](../include/drive_calibration.h). |
+| Kinematik | `include/diff_drive_kinematics.hpp`, `computeMotorSpeeds` | Gierrate mal halbe Spurweite links von der Geschwindigkeit der Achsmitte abziehen, rechts addieren. Beide Ergebnisse durch den Radius teilen. |
+| Stopp | `include/config_drive.h`, `src/main.cpp`, `controlTask` | Vor der Skalierung stoppen, falls beide Beträge strikt unter 0,01 m/s bzw. 0,01 rad/s liegen. Eine Drehung auf der Stelle oberhalb der Schwelle bleibt möglich. |
+| Motorlimit | `hardware_cmd_callback` und `controlTask` | Das Feld `x` von `/hardware_cmd` auf 0 bis 100 % begrenzen. Beide Raddrehzahlen vor der Rampe mit diesem Anteil multiplizieren. |
+
+**Grenzen der Übertragung.** Bei ungültigem `Twist` ersetzt der Fahrknoten den Wunsch durch null. Ungültige Hardwaremeldungen ignoriert er. Die zustandslose [Übung](../src/diff_drive.c) meldet für jedes nicht endliche Eingabefeld einen Fehler und setzt beide Ziele auf null. Sie prüft zusätzlich nach der Skalierung die Grenze ±50 rad/s aus PID-01. Die externe Freigabe und die Schutzlogik von `DriveSafety` gehören nicht zur inversen Kinematik.
+
+**Motorlimit null.** Der Fahrknoten entscheidet vor der Prozentrechnung über den Sofortstopp. Ein Wechsel allein auf 0 % kann bei weiter bestehendem Fahrwunsch über die Rampe führen. Das lokale PID-01-Modell setzt bei zwei Nullzielen die Rampen und Regler sofort zurück. K20 prüft genau dieses Verhalten der Übung.
+
 ## Welche Regelung verwendet der Fahrknoten?
 
 Der Regler in **Drive 4.3.0** läuft auf dem XIAO ESP32-S3 des Antriebs. Den Reglertakt gibt das lokale Encoderfenster vor. Die folgenden Pfade beziehen sich auf `amr/mcu_firmware/drive_node/` im oben genannten AMR-Stand.
@@ -53,7 +69,7 @@ Der Regler in **Drive 4.3.0** läuft auf dem XIAO ESP32-S3 des Antriebs. Den Reg
 | 8-Bit-PWM am Cytron MDD3A | Betrag unter 0,08 ergibt null. Sonst mindestens 35, höchstens 255 Schritte pro Richtung. Trägerfrequenz 20 kHz | `include/motor_pwm.hpp`, `include/config_drive.h` |
 | Überwachung | `0x210` meldet gefilterte Drehzahlen. `0x220` meldet vor der Totzone links und rechts je eine vorzeichenbehaftete 16-Bit-Zahl in Little Endian. Beide alle 80 ms, mit 20 bzw. 60 ms Versatz | `src/main.cpp`, `include/config_drive.h`, `hardware/can-bus/amr_vehicle.dbc` ab Projektstamm |
 
-**Abgrenzung der Übung.** Im Fahrknoten entstehen die Radwünsche aus Längsgeschwindigkeit und Gierrate mit anschließendem Motorlimit. Der unmittelbare Stopp prüft dort den Betrag beider Fahrzeugvorgaben gegen 0,01 m/s bzw. 0,01 rad/s. Die [C17-Übung](../src/wheel_control.c) beginnt bei gerichteten Radwünschen nach dieser Umrechnung. Ein externes Sperrsignal oder zwei Nullwünsche stoppen die Ausgabe im selben Aufruf. Bei gültigen Ticks laufen die Messfilter weiter. P20 verbindet für eine simulierte Vorwärtsfahrt die Freigabe mit CAN-01. Die 250 ms beziehen sich ausschließlich auf das Abstandstelegramm.
+**Übergang zwischen den Modulen.** Der [Regler](../src/wheel_control.c) übernimmt die Radziele aus KIN-01. P20 koppelt die getrennte CAN-01-Übung an `enabled` für eine simulierte Vorwärtsfahrt. Die 250 ms beziehen sich ausschließlich auf das Abstandstelegramm.
 
 Die Firmware begrenzt die Rechendauer auf 1 bis 100 ms. Die Übung verwirft Fenster außerhalb dieses Bereichs und überträgt den Bereich von ±50 rad/s aus dem Signalkatalog als Plausibilitätsprüfung auf Radwünsche und rohe Encoderdrehzahlen. Ausbleibende Messungen meldet der Aufrufer mit `has_ticks = false`. Ein Fehler löscht das gesamte Zustandspaar. Diese Prüfungen sind Festlegungen des Lernprojekts.
 
@@ -71,4 +87,6 @@ Zusätzlich wurden 486 Frontabstände aus dem ROS-2-Datensatz `amr-messdaten/amr
 
 Der zweite Lauf `make run-pid-d` der Simulation verwendet Kd = 0,01 s²/rad als Übungswert. Die übrigen Bedingungen sind identisch. Die Diagramm- und CSV-Ausgabe verwendet die PI-Einstellung des AMR.
 
-**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make lernen3` prüft zusätzlich die Regelung in P01–P20. `make check` vergleicht die festen Ausgaben einschließlich der [PID-Demo](../tests/erwartet/pid_demo.txt).
+**Kinematikvergleich vom 29. Dezember 2026.** `make amr-abgleich` ruft zusätzlich den [Kinematiktest](../tests/kinematics_reference.cpp) auf. Er vergleicht 2 025 Paare mit der Originalfunktion `computeMotorSpeeds`. Die 45 Werte je Achse umfassen je 41 gleichmäßig verteilte Werte von −0,5 bis 0,5 m/s bzw. −2 bis 2 rad/s sowie je ±0,009 und ±0,01. Für 10 125 Zielpaare werden Stopp und Motorlimit (−1, 0, 50, 100 und 101 %) anhand von `main.cpp` nachgerechnet. Die Hauptschleife selbst läuft dabei nicht. Die größte absolute Differenz lag bei rund 0,00000191 rad/s, die Prüftoleranz beträgt 0,000005 rad/s. Die C17-Funktion verwendet für Zwischenwerte `double`, der Fahrknoten `float`.
+
+**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make lernen3` prüft zusätzlich die Regelung in P01–P20. `make lernen4` prüft 20 Fälle zur Kinematik und zwei ideale Bewegungsvergleiche. `make check` vergleicht auch die festen Ausgaben von [PID-01](../tests/erwartet/pid_demo.txt) und [KIN-01](../tests/erwartet/kinematics_demo.txt).

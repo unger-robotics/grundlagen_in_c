@@ -1,6 +1,6 @@
 // ju -- 29-Dez-26 -- drive_calibration.h
 /** @file
- * @brief Gemeinsame Kalibrierung für Drehzahlregelung und Odometrie des AMR. */
+ * @brief Gemeinsame Kalibrierung für Kinematik, Drehzahlregelung und Odometrie des AMR. */
 #ifndef GRUNDLAGEN_DRIVE_CALIBRATION_H
 #define GRUNDLAGEN_DRIVE_CALIBRATION_H
 

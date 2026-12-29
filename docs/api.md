@@ -28,6 +28,14 @@ Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis ent
 2. Für den gesamten Antrieb übergib einmal je Encoderfenster die neuen Tickdifferenzen und Sollwerte als WheelControlInput an wheel_control_step(). Die Funktion ruft den Reglerkern für jedes aktive Rad auf. Bei `false` sind beide Ausgänge null. Prüfe den Fehler, bevor du fortsetzt.
 3. wheel_control_pwm() trennt den Meldewert vor der Totzone vom Motorwert nach der Anlaufschwelle. Vergleiche `make lernen3 FALL=P15` und `make run-pid`. wheel_pid_reset() löscht die Historie eines einzelnen Kerns. Eine Sperre über `enabled = false` setzt beide Rampen und Regler zurück, die Messfilter erfassen das Ausrollen weiter.
 
+## Vom Fahrwunsch zum Radpaar
+
+1. diff_drive_amr_geometry() liefert den Radius und die Spurweite in Metern. Mit diff_drive_inverse() erhältst du für eine gültige DriveGeometry die reinen Winkelgeschwindigkeiten. K06 prüft ein stehendes Rad, K09 eine andere Geometrie.
+2. Für PID-01 übergib einen DriveCommand mit Längsgeschwindigkeit, Gierrate und Motorlimit an diff_drive_amr_targets(). Die Funktion berechnet die Ziele für den AMR, einschließlich Stopp und Skalierung. Ohne Kürzung setze `motor_limit_pct` auf 100. Bei Nullinitialisierung ist das Limit null.
+3. Übertrage beide Werte aus WheelTargets in WheelControlInput. Setze `enabled` nur bei äußerer Freigabe und gültigem Ergebnis. Auch bei einer Sperre muss wheel_control_step() aufgerufen werden, um eine alte PWM zurückzusetzen. Vergleiche `make lernen4 FALL=K19` und `make lernen4 FALL=K20`.
+
+`make run-kinematik` zeigt Rohwerte und Ziele in rad/s. V01 und V02 verwenden odometry::integrate_speeds() zur idealisierten Gegenrechnung. Für die tatsächliche Lageschätzung werden weiterhin Messwerte benötigt.
+
 ## Rechnen und Speicher verwalten
 
 `make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
+**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -173,7 +173,44 @@ Im [Lernweg](../lernweg.md) sind die Zwischenschritte zum Nachrechnen aufgeführ
 
 Der [Lernweg](../lernweg.md) enthält Formeln und Rechenproben. P04, P05 und P11 aktivieren den D-Anteil für den Vergleich. P20 koppelt die lokale Vorwärtsfreigabe an den Antrieb. Die [Demo](../../src/c/pid_demo.c) untersucht einen synthetischen Lastwechsel ohne Hardwarezugriff.
 
-## 6. Weiterführende Quellen
+## 6. Vierte Iteration · Inverse Kinematik KIN-01
+
+**Anforderung KIN-01.** Für eine vorgegebene Längsgeschwindigkeit der Achsmitte und eine Gierrate die beiden gerichteten Raddrehzahlen vor der Rampe von PID-01 bestimmen. Beide Radien sind gleich, x zeigt nach vorn, y nach links, z nach oben. Bei positiver Gierrate ist das rechte Ziel größer als das linke, solange das Motorlimit positiv ist und kein Stopp greift.
+
+**Prüfkette** · [Geometrie und Firmware](../amr-abgleich.md) → [Vertrag](../../include/diff_drive.h) → [C17-Berechnung](../../src/diff_drive.c) → [K01–K20](../../tests/test_kinematics.c) und [V01–V02](../../tests/test_motion.cpp) → `make lernen4`.
+
+Zur reinen Umrechnung links die Gierrate mal halbe Spurweite von der Längsgeschwindigkeit abziehen, rechts addieren und durch den Radradius teilen. Die AMR-Variante prüft den Stopp vor dem Motorlimit. Ein gültiger Stopp liefert `true` und zwei Nullen, ein Fehler `false` und, sofern der Ausgabezeiger vorhanden ist, ebenfalls zwei Nullen.
+
+**Leseschlüssel.** Die ersten beiden Befehlswerte stehen für m/s und rad/s. Das Limit ist 100 %, wenn keine andere Angabe folgt. Radziele stehen in rad/s in der Reihenfolge links und rechts. Fest vorgegebene Drehzahlen sind hier gerundet. Die C-Vergleiche mit Referenzwerten verwenden eine absolute Toleranz von 0,000004 rad/s.
+
+| Fall | Eingabe oder Bedingung | Erwartung |
+| --- | --- | --- |
+| K01 | Maße aus der AMR-Kalibrierung | Radius 0,032835 m und Spurweite 0,178 m |
+| K02 | (0, 0) nach alten Radzielen | Gültiges Nullpaar |
+| K03 | (±0,13134, 0) | Beide +4 oder beide −4 |
+| K04 | (0, ±1) | Links −2,710522 und rechts +2,710522 bei Linksdrehung, bei Rechtsdrehung umgekehrt |
+| K05 | (0,178, ±1) | 2,710522 und 8,131567, beim Rechtsbogen vertauscht |
+| K06 | (0,089, ±1) | Innenrad steht, Außenrad 5,421045 |
+| K07 | (−0,178, ±1) | Bei positiver Gierrate −8,131567 und −2,710522, sonst vertauscht |
+| K08 | (0,05, 1) | −1,187757 und +4,233288 |
+| K09 | (1, 2), Spurweite 0,4 m, Radien 0,1 m und 0,2 m | Rohwerte 6 und 14 bzw. 3 und 7 |
+| K10 | (0,009, −0,009) roh, danach Beträge unmittelbar unter 0,01 | Rohwerte 0,298492 und 0,249703. AMR-Variante stoppt. |
+| K11 | Mindestens ein Betrag genau 0,01 | Kein Stopp. Bei (0, −0,01) und 50 % ergeben sich +0,013553 und −0,013553 |
+| K12 | (0,178, 1) bei 50 %, dann beide Vorzeichen wechseln | 1,355261 und 4,065783, anschließend beide negativ |
+| K13 | (0,13134, 0) bei −1, 0, 12,5 und 101 % | Beide Räder jeweils 0, 0, 0,5 und 4 |
+| K14 | (±1,64175, 0), dann nächsthöherer Betrag in `float` | ±50 gültig, darüber Fehler |
+| K15 | (1,6, ±1) bei 100 %, dann (2, 0) bei 50 % | Ein zu großes Radziel verwirft beide. Nach Halbierung sind zweimal 30,455307 gültig. |
+| K16 | Radius oder Spurweite null, negativ, NaN oder unendlich | Fehler |
+| K17 | NaN oder ±∞ in einem der drei Befehlsfelder | Fehler, auch bei Stopp oder Nulllimit |
+| K18 | Zu großes Rechenergebnis oder fehlender Ausgabezeiger | Fehler |
+| K19 | (0,089, 1), zwei Fenster zu 20 ms mit null Ticks | Nach 40 ms PWM links 0, rechts 35 |
+| K20 | Linksdrehung, danach äußere Sperre, kleiner Wunsch, Nulllimit oder NaN | Jeweils von −35 und +35 auf zweimal 0 PWM. Nur NaN ist ein Eingabefehler. |
+| V01 | (0,178, 1), 1 s mit 100 %, 2 s mit 50 % | Jeweils x ≈ 0,149782 m, y ≈ 0,081826 m, Gierwinkel 1 rad |
+| V02 | 21 Geschwindigkeiten × 21 Gierraten × 3 Limits über 0,8 s | 1 323 ideale Endlagen. Fehler je Koordinate unter 0,0000001 m, Winkelfehler unter 0,000001 rad |
+
+K14 und K15 prüfen die Plausibilitätsgrenze der lokalen Übung. K19 und K20 verwenden ein simuliertes Encoderfenster pro Schritt. Für V01 und V02 folgt die Bewegung den Zielen sofort und schlupffrei. Die [Demo](../../src/c/kinematics_demo.c) und der [Lernweg](../lernweg.md) unterscheiden diese Rechenprobe von einer geregelten Bewegung.
+
+## 7. Weiterführende Quellen
 
 - [ISO 26262-6:2018 – Geltungsbereich und Aufgaben der Softwareentwicklung](https://www.iso.org/standard/68388.html)
 - [MISRA – unterstützte C-Sprachversionen](https://misra.org.uk/misra-c/)

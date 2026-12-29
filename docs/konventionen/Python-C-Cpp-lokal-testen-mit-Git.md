@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -58,6 +58,25 @@ Vergleiche bei Änderungen zuerst die ersten zwei Zeilen der [Simulation](../../
 
 **Optionaler AMR-Abgleich.** `make amr-abgleich` vergleicht 100 000 Regelschritte und 30 001 PWM-Wertepaare mit [den Originalfunktionen](../amr-abgleich.md). Setze `AMR_PROJEKT` auf eine lokale Arbeitskopie von `amr-autonomy-lab`. Abweichungen der Parameter, des Takts oder der Kalibrierung, absolute Reglerfehler über 0,00001 und abweichende PWM-Werte führen zu einem Fehlerstatus. Der gesonderte Vergleich ist von `make check` unabhängig.
 
+### Vierte Iteration ausführen
+
+```sh
+make lernen4
+make lernen4 FALL=K06
+make lernen4 FALL=K11
+make lernen4 FALL=K20
+make lernen4 FALL=V01
+make run-kinematik
+./bin/kinematics_demo 0.178 1 50
+make vergleich-kinematics_demo
+```
+
+`make lernen4` führt die [20 C-Fälle](../../tests/test_kinematics.c) und die [zwei C++-Gegenproben](../../tests/test_motion.cpp) aus. K06 hält das Innenrad an. K11 prüft die Stoppschwellen und K20 das Abschalten beider Regler. V01 vergleicht denselben Bogen bei 100 und 50 %. Eine unbekannte Nummer wie `K21` und eine fremde Gruppe wie `P01` müssen bei `lernen4` fehlschlagen.
+
+Vergleiche bei Änderungen zuerst die zehn Zeilen der [Sollausgabe](../../tests/erwartet/kinematics_demo.txt) mit der [Rechnung im Lernweg](../lernweg.md). Die Demo akzeptiert zwei Zahlen mit Dezimalpunkt und optional das Motorlimit. Der [Eingabetest](../../tests/test_kinematics_cli.sh) prüft bei `make test-c` die einzeln eingegebenen Manöver. Ein Aufruf mit `0,178` oder `nan` muss einen Fehlerstatus liefern. In der C-Funktion liefern ungültige Daten `false`, ein gültiger Stopp liefert `true`.
+
+`make amr-abgleich` prüft zusätzlich zur Regelung 2 025 rohe Drehzahlpaare und 10 125 skalierte Zielpaare mit dem [lokalen Fahrknoten](../amr-abgleich.md). Dabei gilt eine absolute Toleranz von 0,000005 rad/s. Beim Kinematikvergleich werden die externen Firmwareheader als Systemheader eingebunden. Für die eigenen Quellen bleibt `-Werror` aktiv.
+
 ## 2. Prüfungen gezielt auswählen
 
 | Befehl | Umfang |
@@ -69,8 +88,10 @@ Vergleiche bei Änderungen zuerst die ersten zwei Zeilen der [Simulation](../../
 | `make test-median` | M01–M07 einschließlich Rohwertreaktion und Neustart nach Empfangsausfall |
 | `make test-odometrie` | O01–O12 einschließlich CAN-Übergang von C nach C++, Radkalibrierung und Zeitintervallen |
 | `make test-pid` | PID-01 mit P01–P20, beide Drehrichtungen, Last, Fehler, Stopp und Wiederanlauf |
-| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
-| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie und Odometrie mit C-Decoder |
+| `make test-kinematik` | K01–K20 von der reinen Geometrie bis zur Kopplung mit PID-01 |
+| `make test-bewegung` | V01 und V02, ideale Radziele mit der Odometrie integrieren |
+| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Kinematik, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
+| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie, Odometrie mit C-Decoder und Gegenprobe mit KIN-01 |
 | `make test` | Beide Testgruppen ausführen |
 | `make vergleich` | Ausgaben mit den [Sollwerten](../../tests/erwartet/) abgleichen |
 | `make vergleich-sensor_demo` | [Rohwert und Anzeige](../../tests/erwartet/sensor_demo.txt) vergleichen |
@@ -163,6 +184,8 @@ Erwartet werden 16 Zeilen mit `OK` und Exitcode 0. Das Beispiel braucht keine Pa
 | Fehlendes Prüfwerkzeug | `clang-format --version`, `clang-tidy --version` und `doxygen --version` prüfen. Den Pfad zu clang-tidy bei Bedarf über `CLANG_TIDY` setzen. |
 | PWM bleibt beim ersten Schritt null | P11 und P15 prüfen. Die Stellgröße 0,0402 liegt unter der Totzone von 0,08. |
 | Rad dreht im Modell nach der Sperre weiter | Bei 3 200 ms müssen beide PWM-Werte null sein. Die Drehzahl klingt durch Motorträgheit und Filter ab. |
+| Beide Radziele sind null | Prüfe `motor_limit_pct`. Die Nullinitialisierung setzt auch das Motorlimit auf 0 %. Prüfe danach den Rückgabewert und K10. |
+| Bei einer Linksdrehung ist das rechte Rad langsamer | Prüfe die Reihenfolge der Räder, das Vorzeichen der Gierrate und K04 bis K06. |
 | Fehler im Header | `make doku` ausführen und die gemeldeten Parameter oder Rückgabewerte abgleichen. |
 
 ## 5. Lokalen Git-Stand kontrollieren

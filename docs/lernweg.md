@@ -2,7 +2,7 @@
 
 [Startseite](../README.md) · [Anwenderdokumentation](anwenderdoku.md) · [Entwicklerdokumentation](entwicklerdoku.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
 
-**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 verwendet zusätzlich C++17.
+**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenprobe in Abschnitt 9 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und die Bewegung nachrechnen.
 
 ## 1. Was kommt überhaupt an?
 
@@ -182,9 +182,44 @@ Der [Beispielmotor](../src/c/pid_demo.c) verwendet den Motorwert des letzten Sch
 2. Vergleiche 3 180, 3 200 und 3 220 ms. Die Freigabe fällt bei 3 200 ms weg. Beide Ausgänge sind null. Messfilter und Motormodell zeigen noch Bewegung.
 3. Erzeuge mit `make -s pid-csv` die 200 Datensätze. Prüfe die letzte Zeile gegen das [Sollprotokoll](../tests/erwartet/pid_demo.txt). Die [Modellannahmen](amr-abgleich.md) trennen Firmwareparameter und synthetische Last.
 
-## 9. Ergebnisse prüfen und weiterlernen
+## 9. Inverse Kinematik für den Differentialantrieb
 
-Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. Führe anschließend `make check` für alle drei Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
+**Aufgabe.** Die Achsmitte soll mit $v = 0{,}178$ m/s fahren. Der Roboter soll sich gleichzeitig mit $\Omega = +1$ rad/s um seine Hochachse drehen. Welches Rad muss schneller drehen? Berechne beide Ziele, bevor du die [Demo](../src/c/kinematics_demo.c) startest.
+
+![Von der Drehung auf der Stelle zum Linksbogen bei gleichbleibender Gierrate.](../images/kinematik-differentialantrieb.svg)
+
+**1. Geschwindigkeit an den Rädern.** Der [AMR](amr-abgleich.md) hat die Spurweite $b = 0{,}178$ m. Jedes Rad liegt 0,089 m von der Achsmitte entfernt. Bei positiver Gierrate und Vorwärtsfahrt fährt das linke Rad innen. Ziehe links $\Omega b/2$ ab und addiere denselben Anteil rechts. Dieser Weg funktioniert auch bei Drehung auf der Stelle und bei Geradeausfahrt, weil keine Division durch die Gierrate nötig ist.
+
+| Größe | Links | Rechts |
+| --- | ---: | ---: |
+| Geschwindigkeit am Rad in m/s | 0,178 − 0,089 = 0,089 | 0,178 + 0,089 = 0,267 |
+| Durch den Radius 0,032835 m teilen | 2,71052 rad/s | 8,13157 rad/s |
+| Bei 50 % Motorlimit | 1,35526 rad/s | 4,06578 rad/s |
+
+**2. Drehpunkt verschieben.** Wiederhole die Rechnung bei unveränderter Gierrate mit $v = 0{,}089$ m/s und danach $v = 0$. Im ersten Fall steht das linke Rad still, im zweiten rollen die Räder gegensinnig. Mit 0,05 m/s liegt der Drehpunkt dazwischen. Prüfe K08. Ändere anschließend nur das Vorzeichen von $v$ für den ursprünglichen Bogen und erkläre die beiden negativen Radwerte von K07.
+
+```sh
+make run-kinematik
+./bin/kinematics_demo 0.178 1 50
+./bin/kinematics_demo 0.05 1
+make lernen4 FALL=K08
+make lernen4 FALL=K19
+```
+
+**3. Vom Ziel zum Motor.** Die [Kinematik](../include/diff_drive.h) gibt die Radziele vor der Rampe aus. K19 verwendet links 0 und rechts 5,42104 rad/s. Ohne neue Bewegung steigt der rechte Rampensollwert über 0,1 auf 0,2 rad/s. Nach 40 ms liefert PID-01 rechts 35 PWM-Schritte. Bei K20 führt eine Sperre beide Ausgänge auf null. Die ausgegebene PWM ist keine Drehzahl.
+
+**4. Rückweg über die Odometrie.** Nimm für diese Gegenprobe an, dass beide Räder dem Soll sofort folgen. Aus den Winkelgeschwindigkeiten ergeben sich $v = r(\omega_R + \omega_L)/2$ und $\Omega = r(\omega_R - \omega_L)/b$. K12 halbiert beide Werte. Der Bahnradius $v/\Omega$ bleibt 0,178 m, der Winkel von 1 rad wird nach zwei Sekunden erreicht.
+
+```sh
+make lernen4 FALL=V01
+make lernen4 FALL=V02
+```
+
+[V01](../tests/test_motion.cpp) integriert den Bogen mit der [Odometrie](../src/odometry.cpp) aus Abschnitt 7. Vom Ursprung aus ergibt die Kreisgeometrie $x = 0{,}178 \sin(1) \approx 0{,}149782$ m und $y = 0{,}178 (1-\cos(1)) \approx 0{,}081826$ m. V02 prüft 1 323 Kombinationen gegen die direkt berechnete Bewegung. Für die Schätzung am echten Fahrzeug brauchst du gemessene Drehzahlen oder Ticks.
+
+## 10. Ergebnisse prüfen und weiterlernen
+
+Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. `make lernen4` ergänzt 20 Kinematikfälle und zwei Gegenproben. Führe anschließend `make check` für alle vier Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
 
 **Vom Versuch zum eigenen Code.** Öffne nach `make doku` die [API-Übersicht](api.md) in der erzeugten Fassung unter `bin/doxygen/html/index.html`. Folge `can_decode_distance()` und `can01_command_pct()` zu den Verträgen. Übersetze dann das C17-Beispiel aus Kapitel 3 der [Entwicklerdokumentation](entwicklerdoku.md). Begründe, warum sich die Ausgabe ändert, obwohl die vier Datenbytes gleich bleiben.
 

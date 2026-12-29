@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
+**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
 
 **Leitfrage – Was muss beim Aufruf einer Funktion bekannt sein, damit ihr Ergebnis richtig verwendet wird?**
 
@@ -41,6 +41,14 @@ Die [Anforderung PID-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verb
 - Am [Reglerkern](../../include/wheel_pid.h) festhalten, dass `integral` bereits Ki enthält, wie die erste Ableitung entsteht und wann der Zustand gelöscht wird. P07 und P08 prüfen Begrenzung und Neustart.
 - Beim [Radpaar](../../include/wheel_control.h) zwischen gültigem Stopp und ungültiger Messung unterscheiden. P14 lässt den Messfilter beim Stopp weiterlaufen. P16 und P19 verwerfen beide Seiten einschließlich Filter. Der Rückgabewert macht die Ursache unterscheidbar.
 - Die [Berechnung](../../src/wheel_control.c) begründet die Trennung von CAN-Meldung und Motorwert. Der [AMR-Abgleich](../amr-abgleich.md) belegt die Parameter. Die [Demo](../../src/c/pid_demo.c) kennzeichnet ihre synthetischen Motorwerte am Modell.
+
+### Verträge der vierten Iteration
+
+Die [Anforderung KIN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verbindet die Fahrvorgabe mit den Zielen von PID-01.
+
+- Am [Header](../../include/diff_drive.h) Bezugspunkt, Achsen und Einheiten festlegen. Beschreibe die reine Geometrie getrennt von Stoppschwelle, Motorlimit und Zielbereich. K10 und K11 prüfen die strikte Grenze. K16 bis K18 prüfen, ob bei einem Fehler alte Ziele übrig bleiben.
+- Im [C-Modul](../../src/diff_drive.c) begründen, warum beide Seiten denselben Faktor erhalten und warum bei einer Bereichsüberschreitung das ganze Paar entfällt. Unterscheide im [Abgleich](../amr-abgleich.md) die Schutzlogik des Fahrknotens vom Eingabevertrag der Übung.
+- In [K19 und K20](../../tests/test_kinematics.c) die simulierten Encoderwerte und die Wirkung einer Sperre erklären. Bei [V01 und V02](../../tests/test_motion.cpp) ausdrücklich festhalten, dass Sollwerte für die mathematische Gegenprobe als ideal erreichte Drehzahlen gelten.
 
 ## 1. Was gehört wohin?
 
@@ -225,7 +233,7 @@ def compute_yaw_rate(
 
 **Rechenprobe** – Mit 2 m/s, 2,5 m Radstand und 0,6 rad Lenkwinkel ergibt sich rund 0,5473 rad/s. Die Näherung mit dem Winkel anstelle seines Tangens liefert 0,4800 rad/s, also rund 12,3 % weniger, bezogen auf den Modellwert. Bei −2 m/s kehrt sich das Vorzeichen um. Die Grenze π/2 schützt vor der Singularität der Formel. Der tatsächliche mechanische Anschlag ist gesondert zu prüfen.
 
-Für einen Roboter mit Differenzialantrieb gilt eine andere Kinematik. Dort bestimmen die Differenz der Radgeschwindigkeiten und die Spurweite die Gierrate.
+Beim Differentialantrieb bestimmen die Differenz der Radgeschwindigkeiten und die Spurweite die Gierrate. [KIN-01](../../include/diff_drive.h) geht den umgekehrten Weg von der vorgegebenen Gierrate zu den beiden Radzielen.
 
 ## 4. Prüfung und Pflege
 

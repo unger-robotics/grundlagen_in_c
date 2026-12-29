@@ -494,7 +494,7 @@
     "use strict";
 
     var STORAGE_KEY = "kanban_grundlagen_in_c";
-    var SCHEMA_VERSION = 6;
+    var SCHEMA_VERSION = 7;
 
     // Spalten (Status) in fester Reihenfolge.
     var STATI = [
@@ -514,6 +514,7 @@
       { key: "can01", name: "Fahrzeugtechnik · CAN-01", farbe: "#0f766e" },
       { key: "messwerte", name: "CAN, Filter und Odometrie", farbe: "#1d4ed8" },
       { key: "regelung", name: "Raddrehzahlregelung", farbe: "#b54814" },
+      { key: "kinematik", name: "Inverse Kinematik", farbe: "#006c4e" },
       { key: "cpp-basis", name: "C++ Grundlagen", farbe: "#16a34a" },
       { key: "cpp-fortg", name: "C++ Fortgeschritten", farbe: "#0d9488" },
       { key: "tests", name: "Tests & Validierung", farbe: "#65748b" }
@@ -563,6 +564,14 @@
       ];
     }
 
+    function iteration4Cards() {
+      return [
+        k("src/c/kinematics_demo.c", "C", "kinematik", "Mittel", false, "KIN-01 · Vom Fahrwunsch zu zwei Radzielen"),
+        k("tests/test_kinematics.c", "C", "kinematik", "Fortgeschritten", true, "K01–K20 · Geometrie, Motorlimit und Übergang zu PID-01"),
+        k("tests/test_motion.cpp", "C++", "kinematik", "Fortgeschritten", true, "V01–V02 · Den Fahrwunsch mit der Odometrie prüfen")
+      ];
+    }
+
     function makeSeed() {
       return {
         schemaVersion: SCHEMA_VERSION,
@@ -606,7 +615,7 @@
           k("src/cpp/class-person-v02.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Initialisierungsliste, polymorphe Ausgabe; prueft sich selbst"),
           k("src/cpp/stl-vector.cpp", "C++", "cpp-fortg", "Fortgeschritten", false, "std::vector + <algorithm> (sort, find), range-based for"),
           k("src/cpp/vererbung.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Vererbung & Polymorphie: virtuelle Funktionen, override")
-        ].concat(can01Cards(), iteration2Cards(), iteration3Cards()),
+        ].concat(can01Cards(), iteration2Cards(), iteration3Cards(), iteration4Cards()),
         smart: {
           specific: "Ich arbeite die Grundlagen durch und begründe die Freigabe in CAN-01.",
           measurable: "Ich kann T03 und T06 erklären und alle Prüfungen mit make check bestehen.",
@@ -617,7 +626,7 @@
         todos: [
           { id: "t-build", text: "make lokal lauffaehig machen (warnungsfrei mit -Werror)", erledigt: false },
           { id: "t-readme", text: "README.md lesen und Projektstruktur verstehen", erledigt: false },
-          { id: "t-test", text: "make lernen, make lernen2 und make check ausführen", erledigt: false },
+          { id: "t-test", text: "make lernen, make lernen2, make lernen3, make lernen4 und make check ausführen", erledigt: false },
           { id: "t-san", text: "make asan laufen lassen", erledigt: false },
           { id: "t-ci", text: ".github/workflows/build.yml verstehen (Format + Build + Sanitizer)", erledigt: false }
         ]
@@ -633,12 +642,13 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.cards)) {
-            var update = [1, 2, 3, 4, 5].includes(parsed.schemaVersion);
+            var update = [1, 2, 3, 4, 5, 6].includes(parsed.schemaVersion);
             if (update) {
               // Nur neu hinzugekommene Karten ergänzen. Eigene Löschungen bleiben wirksam.
               var additions = parsed.schemaVersion === 1 ? can01Cards() : [];
               if (parsed.schemaVersion <= 2) additions = additions.concat(iteration2Cards());
-              additions.concat(iteration3Cards()).forEach(function (neu) {
+              if (parsed.schemaVersion <= 5) additions = additions.concat(iteration3Cards());
+              additions.concat(iteration4Cards()).forEach(function (neu) {
                 var vorhanden = parsed.cards.some(function (alt) {
                   return alt.id === neu.id || alt.datei === neu.datei;
                 });
@@ -717,6 +727,9 @@
       if (card.datei === "tests/test_odometry.cpp") return "make test-odometrie";
       if (card.datei === "tests/test_pid.c") return "make lernen3    # einzeln mit FALL=P05";
       if (card.datei === "src/c/pid_demo.c") return "make run-pid";
+      if (card.datei === "src/c/kinematics_demo.c") return "make run-kinematik";
+      if (card.datei === "tests/test_kinematics.c") return "make test-kinematik    # einzeln mit FALL=K06";
+      if (card.datei === "tests/test_motion.cpp") return "make test-bewegung    # einzeln mit FALL=V01";
       if (card.datei === "src/c/sensor_demo.c") return "make run-sensoren";
       if (card.datei === "src/cpp/odometry_demo.cpp") return "make run-odometrie";
       if (card.gruppe === "tests") return "make test";
