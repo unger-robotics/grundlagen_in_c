@@ -26,7 +26,7 @@ CXXFLAGS += -std=$(CXX_STD) $(WARN) -g -O0 $(SAN)
 
 C_BINS   := $(patsubst src/c/%.c,$(BIN)/%,$(wildcard src/c/*.c))
 CPP_BINS := $(patsubst src/cpp/%.cpp,$(BIN)/%,$(wildcard src/cpp/*.cpp))
-C_TESTS  := $(addprefix $(BIN)/,test_can01 test_can_decode test_ring_buffer test_median_filter)
+C_TESTS  := $(addprefix $(BIN)/,test_can01 test_can_decode test_ring_buffer test_median_filter test_pid)
 CPP_TESTS := $(BIN)/test_odometry
 BINS     := $(C_BINS) $(CPP_BINS) $(C_TESTS) $(CPP_TESTS)
 ifneq ($(words $(BINS)),$(words $(sort $(BINS))))
@@ -46,7 +46,10 @@ $(BIN)/test_ring_buffer: src/ring_buffer.c include/ring_buffer.h
 $(BIN)/test_can_decode: src/can01.c include/can01.h
 $(BIN)/sensor_demo $(BIN)/test_median_filter: src/can01.c include/can01.h \
   src/ring_buffer.c include/ring_buffer.h src/median_filter.c include/median_filter.h
-$(BIN)/odometry_demo $(BIN)/test_odometry: src/odometry.cpp include/odometry.hpp
+$(BIN)/odometry_demo $(BIN)/test_odometry: src/odometry.cpp include/odometry.hpp include/drive_calibration.h
+$(BIN)/pid_demo $(BIN)/test_pid: src/wheel_pid.c src/wheel_control.c include/wheel_pid.h \
+  include/wheel_control.h include/drive_calibration.h include/can_decode.h include/can01.h
+$(BIN)/test_pid: src/can01.c
 
 # Der C++-Build nutzt den gleichen, als C übersetzten Decoder wie die C-Programme.
 $(BIN)/sensor_demo $(BIN)/odometry_demo $(BIN)/test_can_decode \
@@ -75,6 +78,27 @@ debug-%: $(BIN)/%
 run-can01: run-can01_demo
 run-sensoren: run-sensor_demo
 run-odometrie: run-odometry_demo
+run-pid: run-pid_demo
+run-pid-d: $(BIN)/pid_demo
+	@./$< --with-d
+pid-csv: $(BIN)/pid_demo
+	@./$< --csv
+pid-diagramm: $(BIN)/pid_demo
+	@./$< --csv | python3 scripts/pid_diagramm.py
+
+# Nur dieser optionale Vergleich bindet die lokale AMR-Firmware ein.
+AMR_PROJEKT ?= ../../projekts/amr-fahrzeuglabor/amr-autonomy-lab
+AMR_DRIVE_INCLUDE = $(AMR_PROJEKT)/amr/mcu_firmware/drive_node/include
+amr-abgleich:
+	@set -eu; test -f "$(AMR_DRIVE_INCLUDE)/pid_controller.hpp" || { \
+	  echo "Fahrknoten fehlt. Verwende make amr-abgleich AMR_PROJEKT=/Pfad/zu/amr-autonomy-lab" >&2; exit 1; }; \
+	  tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  $(CC) $(CPPFLAGS) $(CFLAGS) -c src/wheel_pid.c -o "$$tmp/pid.o"; \
+	  $(CC) $(CPPFLAGS) $(CFLAGS) -c src/wheel_control.c -o "$$tmp/control.o"; \
+	  $(CXX) $(CPPFLAGS) $(CXXFLAGS) -I"$(AMR_DRIVE_INCLUDE)" tests/pid_reference.cpp \
+	    "$$tmp/pid.o" "$$tmp/control.o" -o "$$tmp/abgleich"; \
+	  "$$tmp/abgleich"
+
 lernen: test-can01
 export FALL
 test-can01: $(BIN)/test_can01
@@ -86,7 +110,9 @@ test-ringpuffer: $(BIN)/test_ring_buffer
 test-median: $(BIN)/test_median_filter
 test-odometrie: $(BIN)/test_odometry
 TESTS2 := test-can-decode test-ringpuffer test-median test-odometrie
-$(TESTS2):
+lernen3: test-pid
+test-pid: $(BIN)/test_pid
+$(TESTS2) test-pid:
 	@"./$<" $(if $(FALL),"$$FALL")
 
 # Bei einem Einzelfall nur das zugehörige Prüfprogramm aufrufen.
@@ -110,6 +136,7 @@ test-c: test-can01 $(C_TESTS) $(BIN)/test-bibliothek $(BIN)/test-speicher $(BIN)
 	@./$(BIN)/test_can_decode
 	@./$(BIN)/test_ring_buffer
 	@./$(BIN)/test_median_filter
+	@./$(BIN)/test_pid
 	@./$(BIN)/test-bibliothek
 	@./$(BIN)/test-speicher
 	@sh tests/test_datei.sh "$(CURDIR)/$(BIN)/datei-io"
@@ -163,6 +190,7 @@ format-check:
 namen:
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
 	  src/can01.c src/can_decode.c src/ring_buffer.c src/median_filter.c src/liste.c \
+	  src/wheel_pid.c src/wheel_control.c src/c/pid_demo.c \
 	  src/c/can01_demo.c src/c/sensor_demo.c tests/test_*.c -- -std=c17 $(CPPFLAGS)
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
 	  src/odometry.cpp src/cpp/odometry_demo.cpp tests/test_odometry.cpp -- -std=c++17 $(CPPFLAGS)
@@ -183,4 +211,5 @@ clean:
 
 .PHONY: all clean run-can01 lernen test-can01 test-c test-cpp test vergleich check matrix asan
 .PHONY: lernen2 $(TESTS2) run-sensoren run-odometrie
+.PHONY: lernen3 test-pid run-pid run-pid-d pid-csv pid-diagramm amr-abgleich
 .PHONY: format-check namen doku pdf konventionen

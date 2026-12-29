@@ -1,7 +1,7 @@
 ---
 titel: "Entwicklerdokumentation"
 untertitel: "Grundlagen in C und C++ für Fahrzeugtechnik und Robotik"
-tags: [C17, C++17, CAN, Softwaretests]
+tags: [C17, C++17, CAN, PID, Softwaretests]
 ---
 
 # Entwicklerdokumentation
@@ -10,23 +10,24 @@ tags: [C17, C++17, CAN, Softwaretests]
 
 ## 1 Den Ausgangsstand prüfen
 
-Starte im Projektordner mit GNU Make ab 3.81 und Compilern für C17 und C++17. Auf dem Mac genügen für die erste Prüfung die Xcode Command Line Tools. Das Makefile ermittelt den SDK-Pfad mit `xcrun`.
+Starte im Projektordner mit GNU Make ab 3.81 und Compilern für C17 und C++17. Auf dem Mac genügen die Xcode Command Line Tools.
 
 ```sh
 make check
 make lernen FALL=T06
 make lernen2 FALL=M07
+make lernen3 FALL=P20
 ```
 
-Bei Stand `15b1204` startet `make check` 39 Programme und vergleicht 29 feste Ausgaben byteweise. Die Fachtests umfassen 24 Fälle für CAN-01 und 34 für Decoder, Puffer, Filter und Odometrie (Unger 2026a, `Makefile` und `tests/`).
+`make check` startet 41 Programme und vergleicht 30 Ausgaben. Die 78 Fachtests prüfen CAN-01 (24), Messreihen und Odometrie (34) sowie die Regelung (20).
 
-**T06** prüft die Freigabe bei exakt 250 ms. **M07** prüft die Reaktion des Filters auf einen Ausfall und den anschließenden Timeout.
+**T06** prüft den Timeout, **M07** den Neustart des Filters und **P20** die Sperre beider Radregler über CAN-01.
 
-**Zeitmodell.** `CAN01_WAIT_MS` umfasst zwei Intervalle zu je 100 ms mit jeweils 20 ms Jitter. Nach 240 ms endet die Wartezeit. Mit 10 ms Taktreserve ergibt sich `CAN01_TIMEOUT_MS` von 250 ms. Ab diesem Alter sperrt CAN-01. Negative Alterswerte sperren ebenfalls.
+**Zeitmodell.** Zwei Intervalle zu 100 ms mit je 20 ms Jitter ergeben 240 ms (`CAN01_WAIT_MS`). Mit 10 ms Reserve sperrt CAN-01 ab 250 ms (`CAN01_TIMEOUT_MS`). Negative Alterswerte sperren ebenfalls.
 
 > [!NOTE] Arbeitsverzeichnis
 >
-> `make check` prüft Dateizugriffe in temporären Ordnern. Beim direkten Start schreiben `datei-io` und `class-person-v02` im aktuellen Ordner in `zahlen.txt` und `personen.txt`.
+> `make check` prüft Dateien in temporären Ordnern. Direkt gestartet schreiben `datei-io` und `class-person-v02` in den aktuellen Ordner.
 
 <!-- Seitenumbruch -->
 
@@ -119,7 +120,74 @@ Die Demo hält das Paar vom Intervallanfang bis zum nächsten Zeitstempel konsta
 
 <!-- Seitenumbruch -->
 
-## 5 Eine Änderung absichern
+## 5 Den Reglerkern prüfen
+
+Der Fahrknoten arbeitet mit zwei unabhängigen Instanzen. Für einen Versuch mit einem Rad genügen `wheel_pid.h` und `src/wheel_pid.c`. Initialisiere den Zustand einmal vor der Messreihe. Für eine neue Parametrierung setzt `wheel_pid_reset` die Beiträge und die Filterhistorie zurück.
+
+**Probe mit aktivem D-Anteil** · Speichere das Beispiel nach `make check` als `bin/regler.c`. Für den AMR-Grundstand entfällt die Zuweisung an `kd_s2_per_rad`.
+
+```c
+#include "wheel_pid.h"
+#include <stdio.h>
+
+int main(void) {
+  WheelPid pid = {0};
+  WheelPidGains gains = wheel_pid_amr_gains();
+  gains.kd_s2_per_rad = 0.01F;
+  for (int step = 0; step < 2; ++step) {
+    if (!wheel_pid_step(&pid, gains, 1.0F, (float)step, 0.02F))
+      return 1;
+    printf("P=%+.3f I=%+.3f D=%+.3f u=%+.3f\n",
+           pid.proportional, pid.integral, pid.derivative, pid.control_ratio);
+  }
+  return 0;
+}
+```
+
+```sh
+cc -std=c17 -Iinclude bin/regler.c src/wheel_pid.c -o bin/regler
+./bin/regler
+make lernen3 FALL=P05
+```
+
+| Zeit | Fehler in rad/s | P | I | D | Ausgang |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 ms | 1 | 0,400 | 0,002 | 0,250 | 0,652 |
+| 40 ms | 0 | 0,000 | 0,002 | −0,125 | −0,123 |
+
+**Rechenweg.** Der Fahrknoten setzt Kp = 0,4, Ki = 0,1 und Kd = 0 (Unger 2026c). Der Versuch setzt zusätzlich Kd = 0,01. Aus dem Fehler $e$ folgt $P = K_p e$. Der gewichtete I-Anteil wächst je Schritt um $K_i e \Delta t$. Begrenze ihn vor der Addition auf ±1. Begrenze anschließend auch die Summe aus P, I und D auf ±1.
+
+Die ungefilterte Fehleränderung beträgt zuerst +50 und dann −50 rad/s². Der Tiefpass gewichtet bei 20 ms Fensterdauer und 20 ms Zeitkonstante alten und neuen Wert gleich. Ausgehend von null ergeben sich +25 und −12,5 rad/s². Das erklärt den negativen zweiten Ausgang trotz Fehler null.
+
+<!-- Seitenumbruch -->
+
+## 6 Zwei Radregler koppeln
+
+`wheel_control_step` verarbeitet ein gemeinsames Zeitfenster pro Aufruf. Beginne mit `WheelControl drive = {0}` und behalte den Zustand zwischen den Aufrufen. Das Modul erhält bereits berechnete Radwünsche in rad/s und lokale Tickzuwächse (Unger 2026c, `controlTask`).
+
+| Feld in `WheelControlInput` | Bedeutung |
+| --- | --- |
+| `enabled` | Äußere Freigabe für beide Räder |
+| `has_ticks` | Beide Zählerdifferenzen sind verfügbar |
+| `left_target_radps`, `right_target_radps` | Vorwärts positiv, vor der Rampe |
+| `left_ticks`, `right_ticks` | Zuwachs seit der vorigen Ablesung |
+| `elapsed_s` | Dauer in Sekunden, typisch 0,020 |
+
+**Messung.** Pro Rad gilt $\omega = 2\pi\Delta N/(N\Delta t)$. Die Kalibrierung in `drive_calibration.h` gilt auch für die Odometrie. Übernimm 30 % der neuen Messung und 70 % des vorigen Filterwerts. `0x210` liefert nur alle 80 ms einen bereits geglätteten Wert. Das lokale Fenster dauert nominell 20 ms.
+
+**Stellgröße.** Die Rampe ändert den Sollwert pro 20 ms um höchstens 0,1 rad/s. `wheel_control_pwm` multipliziert den normierten Ausgang mit 255 und schneidet Nachkommastellen ab. `report_counts` entspricht dem Wert für `0x220`. Für `motor_counts` gilt unterhalb von 0,08 der Wert null, ab der Grenze ein Mindestbetrag von 35.
+
+**Fehler und Stopp.** Ein gültiger Stopp liefert `true`. Bei gesperrter Freigabe oder zwei Nullwünschen werden beide Rampen und Regler sofort zurückgesetzt. Die Messfilter laufen weiter. Bei `false` sind beide Seiten einschließlich Filter und PWM gelöscht. Das gilt auch bei fehlendem Messpaar oder einer ungültigen Dauer. Der Aufrufer muss die Freigabe neu bewerten.
+
+> [!NOTE] Grenzen der Übung
+>
+> Die Übung verwirft Fenster außerhalb von 1 bis 100 ms. Die Firmware begrenzt die Dauer. Die Prüfung auf ±50 rad/s für Wünsche und rohe Messungen ist eine Übungsregel. P20 verwendet CAN-01 ausschließlich zur Freigabe einer simulierten Vorwärtsfahrt.
+
+`make run-pid` zeigt den Lastwechsel, `make run-pid-d` denselben Versuch mit Kd = 0,01. `make -s pid-csv` liefert die PI-Messreihe. `make pid-diagramm` zeichnet alle 200 Schritte (Codex 2026, Probe 3).
+
+<!-- Seitenumbruch -->
+
+## 7 Eine Änderung absichern
 
 **Grenzfall zuerst.** Prüfe vor einer Änderung an der Zeitgrenze, welche Tests den Unterschied erkennen. Z02 und T06 halten Abstand, Fahrwunsch und Signalqualität konstant. Würde CAN-01 auch bei 250 ms freigeben, meldete T06 einen Istwert von 50 % bei erwarteten 0 %.
 
@@ -153,7 +221,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 
 <!-- Seitenumbruch -->
 
-## 6 Prüfen und dokumentieren
+## 8 Prüfen und dokumentieren
 
 | Ziel | Prüfumfang oder Ausgabe |
 | --- | --- |
@@ -164,7 +232,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 | `make doku` | API unter `bin/doxygen/html/index.html` |
 | `make pdf` | Beide Handbücher unter `output/pdf/` |
 
-**Fehler eingrenzen.** `make -B check` erzwingt nach einem Compilerwechsel den Neubau. `make clean` löscht `bin/` samt API-Referenz. GitHub Actions prüft das Format unter Linux mit clang-format 22 und testet unter macOS (Unger 2026a, `.github/workflows/build.yml`).
+`make amr-abgleich` prüft mit einer lokalen Kopie von `amr-autonomy-lab` den C17-Regler und die PWM gegen die C++-Originale. Setze `AMR_PROJEKT` auf den Projektordner. Die Standardtests laufen eigenständig.
 
 **Druckfassung.** Lege `schreiben_md_pdf` neben das Lernprojekt oder gib den Pfad an (Unger 2026b). Verwende Pandoc ab 3.10 und XeLaTeX mit `siunitx` und `pdflscape`. Für die Grafiken und Prüfungen brauchst du `rsvg-convert`, Python 3 und qpdf.
 
@@ -178,8 +246,10 @@ Bearbeite die Texte in `docs/` und die SVGs in `images/`. `scripts/handbuecher.s
 
 # Quellen
 
-Codex (2026). *Lokale Prüfungen mit GPT-6.* C17-Beispiel (1), Werkzeugversionen und Dokumentbau (2) auf dem Mac, 29.12.2026.
+Codex (2026). *Lokale Prüfungen mit GPT-6.* CAN-01 (1), Werkzeugversionen und Dokumentbau (2), PID-Simulation und Reglervergleich (3), 29.12.2026.
 
-Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Programmstand 15b1204](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
+Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
 Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 46c5580](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580), abgerufen am 29.12.2026.
+
+Unger, J. (2026c). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `pid_controller.hpp`, `motor_pwm.hpp` und `main.cpp`. Lokaler Stand `325c98b7ead5`.

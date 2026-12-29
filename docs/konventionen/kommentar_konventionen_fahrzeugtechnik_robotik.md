@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
+**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
 
 **Leitfrage – Was muss beim Aufruf einer Funktion bekannt sein, damit ihr Ergebnis richtig verwendet wird?**
 
@@ -33,6 +33,14 @@ Die [Anforderungen](Fahrzeugtechnik-Robotik-Software-und-Standards.md) beziehen 
 - [Ringpuffer](../../include/ring_buffer.h) beschreibt die Leserichtung und das Verhalten bei vollem Speicher. R02 prüft das sechste Element.
 - [Medianfilter](../../include/median_filter.h) lässt die Ausgabe bei unvollständigem Fenster unverändert. M01 prüft deshalb auch den Rückgabewert. M05 erklärt den getrennten Weg von Anzeige und Freigabe. M07 zeigt das Altern der letzten Probe ohne weitere Einträge im Filter.
 - [Odometrie](../../include/odometry.hpp) legt Bezugspunkt, Achsen und Vorzeichen fest. Der Vertrag trennt `integrate_ticks` für lokale Impulsdifferenzen von `integrate_speeds` für gefilterte CAN-Drehzahlen. O09 und O10 zeigen die Eingaben und Einheiten beider Wege.
+
+### Verträge der dritten Iteration
+
+Die [Anforderung PID-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verbindet beide [Schnittstellen](../api.md) mit den [Tests P01–P20](../../tests/test_pid.c).
+
+- Am [Reglerkern](../../include/wheel_pid.h) festhalten, dass `integral` bereits Ki enthält, wie die erste Ableitung entsteht und wann der Zustand gelöscht wird. P07 und P08 prüfen Begrenzung und Neustart.
+- Beim [Radpaar](../../include/wheel_control.h) zwischen gültigem Stopp und ungültiger Messung unterscheiden. P14 lässt den Messfilter beim Stopp weiterlaufen. P16 und P19 verwerfen beide Seiten einschließlich Filter. Der Rückgabewert macht die Ursache unterscheidbar.
+- Die [Berechnung](../../src/wheel_control.c) begründet die Trennung von CAN-Meldung und Motorwert. Der [AMR-Abgleich](../amr-abgleich.md) belegt die Parameter. Die [Demo](../../src/c/pid_demo.c) kennzeichnet ihre synthetischen Motorwerte am Modell.
 
 ## 1. Was gehört wohin?
 

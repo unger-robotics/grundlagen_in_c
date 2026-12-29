@@ -134,10 +134,58 @@ $$
 
 Nach vier Viertelkreisen stimmt die Position wieder mit dem Start überein, der fortgeschriebene Winkel ist $2\pi$ rad. Prüfe den Fall mit `make lernen2 FALL=O05`. Bei ungültiger Geometrie oder nicht endlichen Werten liefert die Schnittstelle `std::nullopt`. Eine unveränderte Lage bei Stillstand ist dagegen ein gültiges Ergebnis.
 
-## 8. Ergebnisse prüfen und weiterlernen
+## 8. Zwei Räder unabhängig regeln
 
-Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Führe anschließend `make check` aus, damit auch die erste Iteration und die festen Ausgaben geprüft werden. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
+Starte `make run-pid`. Verfolge erst die linke Seite, dann die belastete rechte Seite. Der Fahrknoten gewinnt aus den lokalen Zählerdifferenzen alle 20 ms eine Drehzahl. Das CAN-Telegramm `0x210` zeigt nur jede vierte Regelperiode. Eine Nachricht viermal als neue Messung einzutragen würde den Regler mit veralteten Werten versorgen.
+
+### Vom Tick zur Rückführung
+
+Für den Zuwachs $\Delta N_i$ in einem Zeitfenster $\Delta t$ gilt $\omega_i = 2\pi\Delta N_i/(N_i\Delta t)$. Die exponentielle Glättung gewichtet die neue Drehzahl mit 0,3 und den vorherigen Filterwert mit 0,7. Die [Kalibrierung](../include/drive_calibration.h) stammt vom AMR.
+
+Bei einem positiven Tick links in 20 ms ergeben sich 0,419662 rad/s. Ausgehend von null liefert der Filter 0,125899 rad/s. Im nächsten Fenster ohne Bewegung bleiben 0,088129 rad/s übrig. Prüfe mit `make lernen3 FALL=P12` auch das negative Vorzeichen des rechten Encoders.
+
+### Vom Fehler zur Stellgröße
+
+Die Rampe ändert den Sollwert um höchstens $5 \Delta t$ rad/s für die Dauer in Sekunden. Verwende den Rampenwert und den geglätteten Istwert im [Reglerkern](../src/wheel_pid.c). Der Fehler $e$ ist Soll minus Ist. Die Funktion $B$ begrenzt einen Wert auf das Intervall $[-1,1]$.
+
+$$
+P_k = K_p e_k,\qquad I_k = B(I_{k-1} + K_i e_k \Delta t),\qquad
+\alpha_D = \frac{\Delta t}{0{,}02+\Delta t}.
+$$
+
+$$
+q_k = (1-\alpha_D)q_{k-1}+\alpha_D \frac{e_k-e_{k-1}}{\Delta t},\qquad
+u_k = B(P_k + I_k + K_d q_k).
+$$
+
+Vor dem ersten Aufruf sind $I$, $q$ und der alte Fehler null. Der AMR nutzt Kp = 0,4, Ki = 0,1 und Kd = 0. Bei konstantem Fehler wächst der I-Beitrag bis maximal +1 bzw. minimal −1. Diese Begrenzung ist der Windup-Schutz des Fahrknotens. Die Ausgangsbegrenzung allein würde das Anwachsen des I-Beitrags nicht verhindern.
+
+| Versuch | Vorhersage prüfen |
+| --- | --- |
+| `make lernen3 FALL=P01` | 1 rad/s Abweichung ergibt nach 20 ms den Ausgang 0,4 + 0,002 = 0,402. Nach 40 ms sind es 0,404. |
+| `make lernen3 FALL=P05` | Mit Kd = 0,01 steigt der Ausgang im ersten Schritt auf 0,652. Fällt der Fehler auf null, liefert der Filter einen negativen Beitrag und der Ausgang wird −0,123. |
+| `make lernen3 FALL=P07` | Bei I = 1 und dem nächsten Fehler −1 rad/s ergibt sich 0,998 − 0,4 = 0,598. |
+| `make lernen3 FALL=P11` | Trotz Radwunsch 4 rad/s beginnt die Rampe bei 0,1 rad/s. Die ersten beiden Stellgrößen 0,0402 und 0,0806 führen zu 0 und 35 PWM-Schritten. |
+| `make lernen3 FALL=P20` | Bei 210, 230 und 250 ms Abstandsalter entstehen 0, 35 und 0 PWM-Schritte. Bei neuer Freigabe beginnt die Rampe wieder bei 0,1 rad/s. |
+
+**Vergleich am selben Modell.** Mit `make run-pid-d` wiederholst du die Fahrt mit Kd = 0,01 s²/rad. Die Rampe erzeugt im ersten Fenster einen Fehler von 0,1 rad/s. Der D-Beitrag beträgt 0,025. Damit steigt die Stellgröße von 0,0402 auf 0,0652. Beide Werte liegen unter der Totzone. Erst nach 60 ms unterscheiden sich die PWM-Werte beider Versuche. Erkläre anhand der Anlaufschwelle, warum sich die unterschiedlichen Stellgrößen nach 40 ms noch gleich auswirken.
+
+### Von der Stellgröße zur Rückwirkung
+
+Die [Radregelung](../include/wheel_control.h) gibt für die Meldung `0x220` das Produkt $255 u$ als Ganzzahl in Richtung null aus. Bei einem Betrag von 0,08 ergibt das 20. Die Endstufe im Modell verwendet dafür die Anlaufschwelle 35. Unter 0,08 bleibt ihre PWM null. Probiere `make lernen3 FALL=P15`.
+
+![Die zusätzliche Last wirkt nur rechts. Bei der Sperre nach 3,2 s fällt die PWM sofort auf null.](../images/pid-regelverlauf.svg)
+
+Der [Beispielmotor](../src/c/pid_demo.c) verwendet den Motorwert des letzten Schritts. Pro Fenster legt er ein Zehntel der Differenz zwischen aktueller und stationärer Drehzahl zurück. Diese ist der PWM-Wert geteilt durch 255, multipliziert mit 10 rad/s bzw. 6 rad/s unter Last. Der Weg je Fenster ergibt neue Encoderticks. Bruchteile gehen ins nächste Fenster ein.
+
+1. Vergleiche bei 1 200 und 1 400 ms beide Istwerte und die PWM. Warum steigt die PWM rechts, obwohl die Drehzahl sinkt?
+2. Vergleiche 3 180, 3 200 und 3 220 ms. Die Freigabe fällt bei 3 200 ms weg. Beide Ausgänge sind null. Messfilter und Motormodell zeigen noch Bewegung.
+3. Erzeuge mit `make -s pid-csv` die 200 Datensätze. Prüfe die letzte Zeile gegen das [Sollprotokoll](../tests/erwartet/pid_demo.txt). Die [Modellannahmen](amr-abgleich.md) trennen Firmwareparameter und synthetische Last.
+
+## 9. Ergebnisse prüfen und weiterlernen
+
+Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. Führe anschließend `make check` für alle drei Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
 
 **Vom Versuch zum eigenen Code.** Öffne nach `make doku` die [API-Übersicht](api.md) in der erzeugten Fassung unter `bin/doxygen/html/index.html`. Folge `can_decode_distance()` und `can01_command_pct()` zu den Verträgen. Übersetze dann das C17-Beispiel aus Kapitel 3 der [Entwicklerdokumentation](entwicklerdoku.md). Begründe, warum sich die Ausgabe ändert, obwohl die vier Datenbytes gleich bleiben.
 
-Weitere Übungsideen sind die [binäre Suche](../src/c/suchen.c) mit Kennlinieninterpolation, PID-Regelung, das kinematische Einspurmodell sowie Pfadplanung und Sensorfusion.
+Weitere Übungsideen sind die [binäre Suche](../src/c/suchen.c) mit Kennlinieninterpolation, ein Vergleich verschiedener Filterzeitkonstanten, das kinematische Einspurmodell sowie Pfadplanung und Sensorfusion.

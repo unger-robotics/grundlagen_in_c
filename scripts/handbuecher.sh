@@ -20,7 +20,7 @@ trap 'exit 1' INT TERM HUP
 cp "$template_dir/Makefile" "$work/"
 cp -R "$template_dir/latex" "$work/"
 mkdir "$work/docs" "$work/images"
-cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg "$work/images/"
+cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg images/pid-regelverlauf.svg "$work/images/"
 
 # Nur für die Druckfassung werden die mit schmalem geschütztem Leerzeichen
 # verbundenen Messwerte an siunitx übergeben. GitHub zeigt die gleichen Einheiten.

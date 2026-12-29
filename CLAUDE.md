@@ -9,6 +9,7 @@
 - [CAN-01](src/can01.c) verarbeitet simulierte Daten. Die [Zeitdemo](src/c/can01_demo.c) und die [Tests](tests/test_can01.c) benutzen dieselbe Implementierung. Das [Zeitmodell](include/can01.h) leitet den Timeout aus dem Sendezyklus von `0x110`, der Reserve für Jitter, einem tolerierten Ausfall und dem Prüftakt ab. Die [Anforderung](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) legt Grenzwerte und erwartete Ergebnisse fest.
 - `src/funktionen.c` stellt die Rechenbeispiele bereit. Die Programme `verkettete-liste` und `test-speicher` nutzen beide `src/liste.c`.
 - Die [Sensordemo](src/c/sensor_demo.c) trennt den gleitenden Median für die Anzeige vom Rohwert für CAN-01. Beide Demos verwenden denselben [C-Decoder](src/can_decode.c) für `0x110` und `0x210`. Die [Odometrie](src/odometry.cpp) trennt lokale Impulsdifferenzen von den bereits kalibrierten CAN-Drehzahlen. Die [AMR-Unterlagen](docs/amr-abgleich.md) belegen Kennungen und Fahrparameter. Demo-Eingaben, Timeout und Abstandsgrenze sind Festlegungen der Übung.
+- [PID-01](include/wheel_pid.h) und die [Radregelung](include/wheel_control.h) bilden den 20-ms-Takt des AMR mit lokalen Encoderzuwächsen ab. Die [gemeinsame Kalibrierung](include/drive_calibration.h) gilt auch für die Odometrie. Bei Änderungen an der Simulation die [Sollausgabe](tests/erwartet/pid_demo.txt) unabhängig prüfen und mit `make pid-diagramm` die Abbildung aus den CSV-Werten regenerieren. Die AMR-Vorgabe bleibt PI, der aktive D-Anteil ist ein Vergleichsversuch mit `make run-pid-d`. `make amr-abgleich` setzt die lokale AMR-Arbeitskopie voraus.
 
 ## Prüfungen
 
@@ -18,6 +19,9 @@ make run-can01
 make lernen2
 make run-sensoren
 make run-odometrie
+make lernen3
+make run-pid
+make vergleich-pid_demo
 make check
 make konventionen
 make matrix

@@ -494,7 +494,7 @@
     "use strict";
 
     var STORAGE_KEY = "kanban_grundlagen_in_c";
-    var SCHEMA_VERSION = 5;
+    var SCHEMA_VERSION = 6;
 
     // Spalten (Status) in fester Reihenfolge.
     var STATI = [
@@ -513,6 +513,7 @@
       { key: "algorithmen", name: "Algorithmen & Datenstrukturen", farbe: "#ea580c" },
       { key: "can01", name: "Fahrzeugtechnik · CAN-01", farbe: "#0f766e" },
       { key: "messwerte", name: "CAN, Filter und Odometrie", farbe: "#1d4ed8" },
+      { key: "regelung", name: "Raddrehzahlregelung", farbe: "#b54814" },
       { key: "cpp-basis", name: "C++ Grundlagen", farbe: "#16a34a" },
       { key: "cpp-fortg", name: "C++ Fortgeschritten", farbe: "#0d9488" },
       { key: "tests", name: "Tests & Validierung", farbe: "#65748b" }
@@ -552,6 +553,13 @@
         k("src/c/sensor_demo.c", "C", "messwerte", "Mittel", false, "Abstand · Rohwert und Anzeige im Zeitverlauf"),
         k("tests/test_odometry.cpp", "C++", "messwerte", "Fortgeschritten", true, "O01–O12 · AMR-Kalibrierung, Radwege und Kreisbögen"),
         k("src/cpp/odometry_demo.cpp", "C++", "messwerte", "Fortgeschritten", false, "AMR-Odometrie aus Encodern und CAN-Drehzahlen")
+      ];
+    }
+
+    function iteration3Cards() {
+      return [
+        k("tests/test_pid.c", "C", "regelung", "Fortgeschritten", true, "P01–P20 · PID, Begrenzung, PWM, Stopp und Neustart"),
+        k("src/c/pid_demo.c", "C", "regelung", "Fortgeschritten", false, "AMR · Lastwechsel rechts und Ausrollen beider Räder")
       ];
     }
 
@@ -598,7 +606,7 @@
           k("src/cpp/class-person-v02.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Initialisierungsliste, polymorphe Ausgabe; prueft sich selbst"),
           k("src/cpp/stl-vector.cpp", "C++", "cpp-fortg", "Fortgeschritten", false, "std::vector + <algorithm> (sort, find), range-based for"),
           k("src/cpp/vererbung.cpp", "C++", "cpp-fortg", "Fortgeschritten", true, "Vererbung & Polymorphie: virtuelle Funktionen, override")
-        ].concat(can01Cards(), iteration2Cards()),
+        ].concat(can01Cards(), iteration2Cards(), iteration3Cards()),
         smart: {
           specific: "Ich arbeite die Grundlagen durch und begründe die Freigabe in CAN-01.",
           measurable: "Ich kann T03 und T06 erklären und alle Prüfungen mit make check bestehen.",
@@ -625,10 +633,12 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.cards)) {
-            if (parsed.schemaVersion === 1 || parsed.schemaVersion === 2) {
+            var update = [1, 2, 3, 4, 5].includes(parsed.schemaVersion);
+            if (update) {
               // Nur neu hinzugekommene Karten ergänzen. Eigene Löschungen bleiben wirksam.
               var additions = parsed.schemaVersion === 1 ? can01Cards() : [];
-              additions.concat(iteration2Cards()).forEach(function (neu) {
+              if (parsed.schemaVersion <= 2) additions = additions.concat(iteration2Cards());
+              additions.concat(iteration3Cards()).forEach(function (neu) {
                 var vorhanden = parsed.cards.some(function (alt) {
                   return alt.id === neu.id || alt.datei === neu.datei;
                 });
@@ -651,8 +661,8 @@
                 });
                 if (karte && karte.thema === bisher[neu.datei]) karte.thema = neu.thema;
               });
-              parsed.schemaVersion = SCHEMA_VERSION;
             }
+            if (update) parsed.schemaVersion = SCHEMA_VERSION;
             return parsed;
           }
         }
@@ -705,6 +715,8 @@
       if (card.datei === "tests/test_ring_buffer.c") return "make test-ringpuffer";
       if (card.datei === "tests/test_median_filter.c") return "make test-median";
       if (card.datei === "tests/test_odometry.cpp") return "make test-odometrie";
+      if (card.datei === "tests/test_pid.c") return "make lernen3    # einzeln mit FALL=P05";
+      if (card.datei === "src/c/pid_demo.c") return "make run-pid";
       if (card.datei === "src/c/sensor_demo.c") return "make run-sensoren";
       if (card.datei === "src/cpp/odometry_demo.cpp") return "make run-odometrie";
       if (card.gruppe === "tests") return "make test";

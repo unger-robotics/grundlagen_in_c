@@ -1,7 +1,7 @@
 ---
 titel: "Anwenderdokumentation"
 untertitel: "Grundlagen in C und C++ für Fahrzeugtechnik und Robotik"
-tags: [C17, C++17, CAN, Robotik]
+tags: [C17, C++17, CAN, PID, Robotik]
 ---
 
 # Anwenderdokumentation
@@ -10,9 +10,9 @@ tags: [C17, C++17, CAN, Robotik]
 
 ## 1 Den ersten Test starten
 
-Ein mobiler Roboter soll mit 50 % vorwärtsfahren. Sein letzter Abstandswert beträgt 500 mm. Darf er den Fahrwunsch nach 249 ms noch übernehmen? Und eine Millisekunde später?
+Der Roboter soll mit 50 % vorwärtsfahren. Sein Abstand beträgt 500 mm. Darf er den Wunsch nach 249 ms übernehmen? Und eine Millisekunde später?
 
-Öffne im Terminal den Projektordner mit `Makefile`, `src` und `tests`. Für CAN-01 brauchst du GNU Make und einen C17-Compiler. Die Odometrie braucht zusätzlich C++17. Auf dem Mac stellen die Xcode Command Line Tools diese Werkzeuge bereit.
+Starte im Ordner mit dem Makefile. Du brauchst GNU Make und C17, für die Odometrie auch C++17. Auf dem Mac genügen die Xcode Command Line Tools.
 
 ```sh
 make lernen FALL=Z02
@@ -24,13 +24,11 @@ make lernen FALL=T06
 | Z02 | 249 ms | 50 % | 50 % | OK |
 | T06 | 250 ms | 0 % | 0 % | OK |
 
-**Beide Tests bestehen.** Bei T06 ist die Sperre das erwartete Ergebnis. In jeder Ausgabe stehen am Ende `1 von 1 CAN-01-Tests bestanden` und in der Ergebniszeile `OK`.
-
-Mit `make lernen` prüfst du alle 24 Fälle. Die Regeln und die Fallnummern beziehen sich auf den Programmstand `15b1204` (Unger 2026, `tests/test_can01.c`).
+**Beide Tests bestehen.** Bei T06 ist die Sperre das erwartete Ergebnis. Mit `make lernen` prüfst du alle 24 Fälle (Unger 2026a, `tests/test_can01.c`).
 
 > [!NOTE] Lokale Simulation
 >
-> Du arbeitest mit vorbereiteten Daten. Die Programme öffnen keine CAN-Schnittstelle und geben keine Befehle an Motoren aus.
+> Die Übungen laufen lokal ohne CAN-Adapter und ohne Motoransteuerung.
 
 <!-- Seitenumbruch -->
 
@@ -40,7 +38,7 @@ Mit `make lernen` prüfst du alle 24 Fälle. Die Regeln und die Fallnummern bezi
 make run-can01
 ```
 
-Das Abstandstelegramm `0x110` kommt normalerweise alle 100 ms. Die Übung überbrückt einen Ausfall. Zwei Intervalle mit jeweils 20 ms zusätzlicher Verzögerung dauern zusammen 240 ms. Mit einem Prüftakt von 10 ms als Reserve ergibt sich die Grenze von **250 ms** (Unger 2026, `include/can01.h`).
+Das Abstandstelegramm `0x110` kommt normalerweise alle 100 ms. Die Übung überbrückt einen Ausfall. Zwei Intervalle mit jeweils 20 ms zusätzlicher Verzögerung dauern zusammen 240 ms. Mit einem Prüftakt von 10 ms als Reserve ergibt sich die Grenze von **250 ms** (Unger 2026a, `include/can01.h`).
 
 ![Zwei Nachrichten fehlen. Die Prüfung bei 720 ms sperrt den Sollwert bis zur nächsten gültigen Probe.](../images/can01-zeitverlauf.svg)
 
@@ -66,7 +64,7 @@ make lernen2 FALL=M05
 make lernen2 FALL=M07
 ```
 
-Die Demo legt jede neue Messung einmal in einem Ringpuffer mit fünf Plätzen ab. Sind alle Plätze belegt, ersetzt die nächste Probe den ältesten Wert. Der Median ist der dritte Wert der sortierten Kopie (Unger 2026, `src/median_filter.c`).
+Die Demo legt jede neue Messung einmal in einem Ringpuffer mit fünf Plätzen ab. Sind alle Plätze belegt, ersetzt die nächste Probe den ältesten Wert. Der Median ist der dritte Wert der sortierten Kopie (Unger 2026a, `src/median_filter.c`).
 
 **Versuch.** Decke die letzten beiden Spalten ab. Bestimme für Schritt 5 und 6 zuerst den mittleren Wert, danach den Sollwert bei 37 % Fahrwunsch. „Offen“ bedeutet, dass noch keine fünf Werte für den Median vorliegen.
 
@@ -102,7 +100,7 @@ Die erste Ausgabezeile zeigt Encoderimpulse. Die folgenden vier Zeilen gehören 
 
 **Versuch A · Zehn Radumdrehungen**
 
-Die Sensoren an den Rädern heißen Encoder. Jeder Zählschritt entspricht einem Tick. Teile die gezählten Ticks durch die kalibrierte Tickzahl pro Umdrehung desselben Rads (Unger 2026, `docs/amr-abgleich.md`).
+Die Sensoren an den Rädern heißen Encoder. Jeder Zählschritt entspricht einem Tick. Teile die gezählten Ticks durch die kalibrierte Tickzahl pro Umdrehung desselben Rads (Unger 2026a, `docs/amr-abgleich.md`).
 
 | Rad | Rechnung | Umdrehungen |
 | --- | --- | ---: |
@@ -126,7 +124,31 @@ Die letzte Zeile zeigt die Endlage bei x = 0,031477 m, y = 0,001239 m und ei
 
 <!-- Seitenumbruch -->
 
-## 5 Fehler finden und Fortschritt festhalten
+## 5 Die Raddrehzahlen regeln
+
+```sh
+make run-pid
+make lernen3 FALL=P11
+make lernen3 FALL=P18
+```
+
+Beide Räder sollen 4 rad/s erreichen. Die gestrichelte Linie zeigt den schrittweise ansteigenden Sollwert. Blau steht für das linke Rad, Orange für das rechte. Oben siehst du die geglätteten Drehzahlen, unten die Motoransteuerung in PWM-Schritten.
+
+![Vier Sekunden Simulation. Das rechte Rad wird zwischen 1,2 und 2,4 Sekunden belastet. Bei 3,2 Sekunden fällt die Freigabe weg.](../images/pid-regelverlauf.svg)
+
+**Anlauf.** Alle 20 ms steigt der Sollwert um 0,1 rad/s. Im ersten Schritt beträgt die Stellgröße `u` nur 0,0402. Erst ab einem Betrag von 0,08 setzt das Modell einen Motorwert. Deshalb siehst du nach 20 ms null und nach 40 ms schon 35 Schritte (Unger 2026b).
+
+**Lastwechsel.** Vergleiche die Zeilen bei 1 200 und 1 400 ms. Rechts fällt die Drehzahl von 3,444 auf 2,903 rad/s. Um den größeren Fehler zu verringern, erhöht der rechte Regler die PWM von 75 auf 135. Links ändert sie sich nur von 85 auf 87.
+
+**Stopp.** Bei 3 200 ms fallen beide PWM-Werte auf null. Die Räder rollen noch aus. Die Kurven stammen aus einem vereinfachten Motorversuch im Rechner (Codex 2026).
+
+> [!TIP] Den D-Anteil ausprobieren
+>
+> P reagiert auf den Fehler, I summiert ihn über die Zeit, D reagiert auf die Änderung. Der AMR nutzt PI. Wiederhole die Fahrt mit `make run-pid-d`. Nach 60 ms ergeben sich mit D-Anteil 42 PWM-Schritte. Der Standardlauf liefert 35.
+
+<!-- Seitenumbruch -->
+
+## 6 Fehler finden und Fortschritt festhalten
 
 **Welcher Befehl passt zur Aufgabe?**
 
@@ -134,22 +156,27 @@ Die letzte Zeile zeigt die Endlage bei x = 0,031477 m, y = 0,001239 m und ei
 | --- | --- |
 | Ein C-Beispiel starten | `make run-array` |
 | Telegramm dekodieren | `make lernen2 FALL=D01` |
-| Sechsten Puffereintrag prüfen | `make lernen2 FALL=R02` |
 | Alle 34 Fälle der zweiten Übung prüfen | `make lernen2` |
+| Alle 20 Reglerfälle prüfen | `make lernen3` |
+| 200 Regelschritte als CSV anzeigen | `make -s pid-csv` |
 | Alle Beispiele und Vergleiche prüfen | `make check` |
 
 **Fehler eingrenzen**
 
-- **Make findet kein Ziel.** Prüfe mit `pwd` und `ls`, ob du im Projektordner mit dem Makefile bist. Achte auf die Schreibweise von `FALL`. Bei `O10` steht zuerst der Buchstabe O für Odometrie und am Ende die Ziffer Null.
-- **Unbekannter Fall.** T, Z und E gehören zu `make lernen`. D, R, M und O gehören zu `make lernen2`. Verwende jeweils eine einzelne Kennung.
-- **Der Vergleich meldet Unterschiede.** Starte etwa `make vergleich-sensor_demo`. Eine Zeile mit Minus zeigt die erwartete Ausgabe, eine Zeile mit Plus die aktuelle. Vergleiche den ersten unterschiedlichen Messwert mit Schritt 5 oder 6 auf der Filterseite.
+- **Make findet kein Ziel.** Prüfe mit `pwd` und `ls`, ob du im Projektordner mit dem Makefile bist. Bei `O10` steht zuerst der Buchstabe O, am Ende die Ziffer Null.
+- **Unbekannter Fall.** T, Z und E gehören zu `make lernen`. D, R, M und O gehören zu `make lernen2`. P gehört zu `make lernen3`. Wähle jeweils eine Kennung.
+- **Ausgabe weicht ab.** Bei `make vergleich-pid_demo` steht ein Minus vor der erwarteten Zeile und ein Plus vor der aktuellen. Prüfe den ersten Unterschied.
 
 **Lernboard benutzen**
 
-Öffne `kanban_board.html` im Browser. Wähle im Reiter **Kanban** die Gruppe **CAN, Filter und Odometrie**. Öffne eine Karte, kopiere den Make-Befehl ins Terminal und notiere deine Vorhersage und das tatsächliche Ergebnis. Verschiebe die Karte anschließend in **Erledigt**.
+Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Raddrehzahlregelung**. Kopiere den Befehl einer Karte ins Terminal. Notiere Vorhersage und Ergebnis und verschiebe die Karte in **Erledigt**.
 
 Das Board speichert den Fortschritt im Browserprofil. **Als PDF exportieren** öffnet den Druckdialog. **Zuruecksetzen** verwirft nach Bestätigung deine Änderungen am Board.
 
 # Quellen
 
-Unger, J. (2026). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* Programmstand `15b1204`, insbesondere `Makefile`, `tests/erwartet/` und `kanban_board.html`. [Projekt auf GitHub](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
+Codex (2026). *Lastversuch.* Simulation mit `src/c/pid_demo.c`, 29.12.2026.
+
+Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
+
+Unger, J. (2026b). *AMR-Fahrknoten 4.3.0.* Lokale Konfiguration `config_drive.h` und `motor_pwm.hpp`, Stand `325c98b7ead5`.

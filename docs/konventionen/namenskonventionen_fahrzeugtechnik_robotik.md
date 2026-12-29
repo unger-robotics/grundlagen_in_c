@@ -8,7 +8,7 @@ datum: 2026-12-29
 
 # Namenskonventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
+**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
 
 **Leitfrage – Welche Information muss bereits der Name liefern?**
 
@@ -47,6 +47,21 @@ Das [Zeitmodell](../../include/can01.h) trennt den Sendezyklus `CAN01_CYCLE_MS` 
 | [odometry::Pose](../../include/odometry.hpp) | `x_m` und `y_m` im Startkoordinatensystem, `yaw_rad` als fortgeschriebener Gierwinkel in Radiant |
 
 Die neuen C-Funktionen beginnen mit `can_decode_`, `ring_buffer_` oder `median_filter_`. In C++ kennzeichnet der Namensraum `odometry` das Fachgebiet. Der Winkel `yaw_rad` ist von einer Gierrate `yaw_rate_radps` zu unterscheiden.
+
+### Von den Encodern zur Stellgröße
+
+Die [Regelung](../../include/wheel_control.h) verwendet `wheel_control_` für das Radpaar und `wheel_pid_` für einen [einzelnen Regler](../../include/wheel_pid.h). Die Seiten bleiben durch `drive.left` und `drive.right` unterscheidbar. Bei beiden ist Vorwärtsfahrt positiv.
+
+| Name | Bedeutung |
+| --- | --- |
+| `left_target_radps`, `right_target_radps` | Gerichtete Radwünsche vor der Rampe |
+| `setpoint_radps`, `measured_radps`, `error_radps` | Rampensollwert, geglätteter Istwert und deren Differenz in rad/s |
+| `elapsed_s`, `WHEEL_CONTROL_PERIOD_MS` | Gemessene Dauer in Sekunden und Nennperiode in Millisekunden |
+| `kp_s_per_rad`, `ki_per_rad`, `kd_s2_per_rad` | Verstärkungen in s/rad, 1/rad und s²/rad |
+| `filtered_rate_radps2` | Tiefpassgefilterte zeitliche Änderung des Fehlers in rad/s² |
+| `control_ratio` | Normierte Stellgröße von −1 bis +1 |
+| `report_counts`, `motor_counts` | Vorzeichenbehaftete Schritte vor bzw. nach der PWM-Totzone |
+| `has_ticks` | Für beide Räder liegt ein neues Fenster vor. Null Ticks sind ein gültiger Messwert. |
 
 Die folgenden Beispiele für ROS 2, C++ und Python zeigen den Transfer in spätere Übungen. Für den lokalen Build werden nur C und C++ benötigt.
 
@@ -200,7 +215,7 @@ def is_within_lane(
 
 ## 4. Automatische Prüfung
 
-`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
+`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
 
 Die Prüfung erkennt Schreibweisen. Prüfe beim Lesen des Codes zusätzlich das Modulpräfix, die Einheit und die Umrechnung von Rohwerten. Auch `sample_age_ms` kann falsch berechnet sein. Vergleiche bei der [Demo](../../src/c/can01_demo.c) den Empfang bei 3 ms mit dem Aufruf bei 50 ms. Das Alter muss 47 ms betragen.
 

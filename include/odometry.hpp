@@ -5,6 +5,7 @@
 #define GRUNDLAGEN_ODOMETRY_HPP
 
 #include "can_decode.h"
+#include "drive_calibration.h"
 #include <cstdint>
 #include <optional>
 
@@ -20,7 +21,8 @@ struct DriveCalibration {
 };
 
 /** JGA25-370 mit zweifacher Quadraturauswertung, laut config_drive.h des AMR-Fahrknotens. */
-inline constexpr DriveCalibration amr_drive{0.178, 0.06567, 748.6, 747.2};
+inline constexpr DriveCalibration amr_drive{AMR_TRACK_WIDTH_M, AMR_WHEEL_DIAMETER_M,
+                                            AMR_LEFT_TICKS_PER_REV, AMR_RIGHT_TICKS_PER_REV};
 
 /** Lokale Encoder-Differenzen im selben Intervall, vorwärts positiv. */
 struct WheelTicks {

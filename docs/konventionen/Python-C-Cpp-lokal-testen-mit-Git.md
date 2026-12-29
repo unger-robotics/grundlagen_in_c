@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -40,6 +40,24 @@ Der Anfangsbuchstabe wählt die Prüfgruppe. D steht für Dekodierung, R für Ri
 
 Vergleiche bei Änderungen am [AMR-Modell](../amr-abgleich.md) zuerst Kennung, Länge und Signale mit der DBC und den sendenden Knoten. Prüfe danach für O10 und O11 den Raddurchmesser, die Spurweite und beide Tickzahlen in `config_drive.h`. Die lokalen Fälle verwenden feste Erwartungen. Sie lesen die Firmware beim Bauen nicht ein.
 
+### Dritte Iteration ausführen
+
+```sh
+make lernen3
+make lernen3 FALL=P05
+make lernen3 FALL=P11
+make lernen3 FALL=P20
+make run-pid
+make run-pid-d
+make vergleich-pid_demo
+```
+
+`make lernen3` prüft P01–P20. Die [Tabelle PID-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) nennt die Sollwerte. P05 prüft den vollständigen PID mit aktivem D-Anteil, P11 den Anlauf mit den AMR-Werten und P20 die Freigabe am Timeout. `make lernen3 FALL=P00` muss mit Fehlerstatus abbrechen. Die Prüfungen verwenden vorbereitete Eingaben und benötigen keinen Zugriff auf die Firmware.
+
+Vergleiche bei Änderungen zuerst die ersten zwei Zeilen der [Simulation](../../tests/erwartet/pid_demo.txt) mit der Rechnung im [Lernweg](../lernweg.md). Bei neuer Simulation die 200 Datenzeilen mit `make -s pid-csv` prüfen und dann mit `make pid-diagramm` die Abbildung neu erzeugen. Das Diagramm benötigt Python 3 und dessen Standardbibliothek.
+
+**Optionaler AMR-Abgleich.** `make amr-abgleich` vergleicht 100 000 Regelschritte und 30 001 PWM-Wertepaare mit [den Originalfunktionen](../amr-abgleich.md). Setze `AMR_PROJEKT` auf eine lokale Arbeitskopie von `amr-autonomy-lab`. Abweichungen der Parameter, des Takts oder der Kalibrierung, absolute Reglerfehler über 0,00001 und abweichende PWM-Werte führen zu einem Fehlerstatus. Der gesonderte Vergleich ist von `make check` unabhängig.
+
 ## 2. Prüfungen gezielt auswählen
 
 | Befehl | Umfang |
@@ -50,7 +68,8 @@ Vergleiche bei Änderungen am [AMR-Modell](../amr-abgleich.md) zuerst Kennung, L
 | `make test-ringpuffer` | R01–R05 einschließlich 1000 Einträgen |
 | `make test-median` | M01–M07 einschließlich Rohwertreaktion und Neustart nach Empfangsausfall |
 | `make test-odometrie` | O01–O12 einschließlich CAN-Übergang von C nach C++, Radkalibrierung und Zeitintervallen |
-| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
+| `make test-pid` | PID-01 mit P01–P20, beide Drehrichtungen, Last, Fehler, Stopp und Wiederanlauf |
+| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
 | `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie und Odometrie mit C-Decoder |
 | `make test` | Beide Testgruppen ausführen |
 | `make vergleich` | Ausgaben mit den [Sollwerten](../../tests/erwartet/) abgleichen |
@@ -142,6 +161,8 @@ Erwartet werden 16 Zeilen mit `OK` und Exitcode 0. Das Beispiel braucht keine Pa
 | Test läuft mit unerwartetem Standard | Compilerzeile mit `make -Bn lernen` ansehen. |
 | Formatfehler | `make format-check` ausführen und nur die betroffene Datei mit `clang-format -i DATEI` formatieren. |
 | Fehlendes Prüfwerkzeug | `clang-format --version`, `clang-tidy --version` und `doxygen --version` prüfen. Den Pfad zu clang-tidy bei Bedarf über `CLANG_TIDY` setzen. |
+| PWM bleibt beim ersten Schritt null | P11 und P15 prüfen. Die Stellgröße 0,0402 liegt unter der Totzone von 0,08. |
+| Rad dreht im Modell nach der Sperre weiter | Bei 3 200 ms müssen beide PWM-Werte null sein. Die Drehzahl klingt durch Motorträgheit und Filter ab. |
 | Fehler im Header | `make doku` ausführen und die gemeldeten Parameter oder Rückgabewerte abgleichen. |
 
 ## 5. Lokalen Git-Stand kontrollieren

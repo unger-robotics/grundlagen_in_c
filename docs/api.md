@@ -22,6 +22,12 @@ Initialisiere DistanceRing mit ring_buffer_reset(). Übergib jede neue Probe ein
 
 Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis enthält eine neue odometry::Pose. Der Gierwinkel zählt nach links positiv.
 
+## Raddrehzahl regeln
+
+1. Initialisiere WheelControl mit `{0}`. wheel_pid_amr_gains() liefert die PI-Einstellung des AMR. wheel_pid_step() verarbeitet die Abweichung eines Rads. Vergleiche `make lernen3 FALL=P01` und `make lernen3 FALL=P05` für den zusätzlichen D-Anteil.
+2. Für den gesamten Antrieb übergib einmal je Encoderfenster die neuen Tickdifferenzen und Sollwerte als WheelControlInput an wheel_control_step(). Die Funktion ruft den Reglerkern für jedes aktive Rad auf. Bei `false` sind beide Ausgänge null. Prüfe den Fehler, bevor du fortsetzt.
+3. wheel_control_pwm() trennt den Meldewert vor der Totzone vom Motorwert nach der Anlaufschwelle. Vergleiche `make lernen3 FALL=P15` und `make run-pid`. wheel_pid_reset() löscht die Historie eines einzelnen Kerns. Eine Sperre über `enabled = false` setzt beide Rampen und Regler zurück, die Messfilter erfassen das Ausrollen weiter.
+
 ## Rechnen und Speicher verwalten
 
 `make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

@@ -40,6 +40,25 @@ Ein fehlendes Telegramm verlängert die Wartezeit bis zur nächsten regulären N
 
 Die Schwelle gilt für die lokale C-Übung. Der ROS-2-Knoten `amr/scripts/cliff_safety_node.py` hat mit `SENSOR_TIMEOUT_S = 0.5` eine eigene Überwachung für Sensorthemen. Sie bleibt unverändert.
 
+## Welche Regelung verwendet der Fahrknoten?
+
+Der Regler in **Drive 4.3.0** läuft auf dem XIAO ESP32-S3 des Antriebs. Den Reglertakt gibt das lokale Encoderfenster vor. Die folgenden Pfade beziehen sich auf `amr/mcu_firmware/drive_node/` im oben genannten AMR-Stand.
+
+| Funktion | Vorgabe des AMR | Lokale Quelle im AMR |
+| --- | --- | --- |
+| Freigabe und Regelung | Grundtakt 10 ms, Messung und PID alle 20 ms | `include/config_drive.h`, `src/main.cpp` |
+| Messung | Je Rad Zählerdifferenz durch Ticks je Umdrehung, mal 2π und geteilt durch die Dauer in s. EMA mit 30 % neuer Messung und 70 % Vorwert | `src/main.cpp`, Funktion `controlTask` |
+| Sollwerte | Rampe 5 rad/s² je Rad. Bei beiden Rampenbeträgen unter 0,01 rad/s setzt der Knoten die Regler zurück | `include/config_drive.h`, `src/main.cpp` |
+| Regler | Kp = 0,4 s/rad, Ki = 0,1/rad, Kd = 0 s²/rad. I-Beitrag und Ausgang jeweils auf ±1 begrenzt. D-Tiefpass mit 0,02 s Zeitkonstante | `include/pid_controller.hpp`, `include/config_drive.h` |
+| 8-Bit-PWM am Cytron MDD3A | Betrag unter 0,08 ergibt null. Sonst mindestens 35, höchstens 255 Schritte pro Richtung. Trägerfrequenz 20 kHz | `include/motor_pwm.hpp`, `include/config_drive.h` |
+| Überwachung | `0x210` meldet gefilterte Drehzahlen. `0x220` meldet vor der Totzone links und rechts je eine vorzeichenbehaftete 16-Bit-Zahl in Little Endian. Beide alle 80 ms, mit 20 bzw. 60 ms Versatz | `src/main.cpp`, `include/config_drive.h`, `hardware/can-bus/amr_vehicle.dbc` ab Projektstamm |
+
+**Abgrenzung der Übung.** Im Fahrknoten entstehen die Radwünsche aus Längsgeschwindigkeit und Gierrate mit anschließendem Motorlimit. Der unmittelbare Stopp prüft dort den Betrag beider Fahrzeugvorgaben gegen 0,01 m/s bzw. 0,01 rad/s. Die [C17-Übung](../src/wheel_control.c) beginnt bei gerichteten Radwünschen nach dieser Umrechnung. Ein externes Sperrsignal oder zwei Nullwünsche stoppen die Ausgabe im selben Aufruf. Bei gültigen Ticks laufen die Messfilter weiter. P20 verbindet für eine simulierte Vorwärtsfahrt die Freigabe mit CAN-01. Die 250 ms beziehen sich ausschließlich auf das Abstandstelegramm.
+
+Die Firmware begrenzt die Rechendauer auf 1 bis 100 ms. Die Übung verwirft Fenster außerhalb dieses Bereichs und überträgt den Bereich von ±50 rad/s aus dem Signalkatalog als Plausibilitätsprüfung auf Radwünsche und rohe Encoderdrehzahlen. Ausbleibende Messungen meldet der Aufrufer mit `has_ticks = false`. Ein Fehler löscht das gesamte Zustandspaar. Diese Prüfungen sind Festlegungen des Lernprojekts.
+
+Der [Lastversuch](../src/c/pid_demo.c) verwendet ein synthetisches Verzögerungsglied erster Ordnung mit 0,2 s Zeitkonstante. Als Geschwindigkeit bei voller Ansteuerung sind 10 rad/s gewählt, für das belastete rechte Rad 6 rad/s. Es gab keine Messfahrt, keine Änderung der Fahrknoten-Parameter und keine Ansteuerung des MDD3A.
+
 ## Was wurde geprüft?
 
 **Vorhandener Prüfstandslauf.** `validation/P-CAN2/20261227_1605_K2b/auswertung.md` weist in 600 s alle 6 000 erwarteten Rahmen für `0x110` und alle 7 500 für `0x210` aus. Laut zugehöriger `README.md` war der Roboter aufgebockt und erhielt keinen Fahrbefehl. Die Messung belegt Kennungen und Sendetakt. Die Kalibrierwerte stammen aus der Fahrkonfiguration. Der Lauf verwendete Drive 4.3.0 und Sensor 3.3.0, die geprüften Konfigurationsdateien tragen 4.3.0 und 3.4.1.
@@ -48,4 +67,8 @@ Die Schwelle gilt für die lokale C-Übung. Der ROS-2-Knoten `amr/scripts/cliff_
 
 Zusätzlich wurden 486 Frontabstände aus dem ROS-2-Datensatz `amr-messdaten/amr_bags/20261221_1909_probe` auf `0x110` umkodiert und mit der unabhängigen Rundung auf Millimeter verglichen. Alle stimmten überein. Der Datensatz enthält ROS-Messwerte. Die CAN-Rahmen für diesen Vergleich wurden lokal erzeugt. Es gab keine neue Messfahrt oder Nachmessung der Mechanik.
 
-**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make check` vergleicht zusätzlich die Ausgaben beider Demos.
+**Reglervergleich vom 29. Dezember 2026.** Mit `make amr-abgleich` lässt sich der [Vergleich](../tests/pid_reference.cpp) bei vorhandener AMR-Arbeitskopie wiederholen. Dabei wurden die C17-Module mit den C++17-Headern `pid_controller.hpp` und `motor_pwm.hpp` des AMR verbunden. Bei je 50 000 Schritten mit Kd = 0 und dem Testwert 0,01 s²/rad betrug die größte absolute Abweichung der normierten Ausgabe rund 0,000000298. Die Folge verwendete `std::mt19937` mit Startwert 726, Soll- und Istwerten zwischen −7 und +7 rad/s, Zeitfenstern von 1 bis 100 ms und einem Reset alle 317 Schritte. Für 30 001 Stellgrößen von −1,5 bis +1,5 mit Schrittweite 0,0001 stimmten Meldewert und Motorwert jeweils exakt mit den AMR-Funktionen überein. Das prüft den Rechenkern und die PWM-Abbildung. Das Zeitverhalten der Hardware bleibt offen.
+
+Der zweite Lauf `make run-pid-d` der Simulation verwendet Kd = 0,01 s²/rad als Übungswert. Die übrigen Bedingungen sind identisch. Die Diagramm- und CSV-Ausgabe verwendet die PI-Einstellung des AMR.
+
+**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make lernen3` prüft zusätzlich die Regelung in P01–P20. `make check` vergleicht die festen Ausgaben einschließlich der [PID-Demo](../tests/erwartet/pid_demo.txt).

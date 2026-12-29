@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 7 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
+**Ausgabe 8 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -24,7 +24,7 @@ T03 und Z01 unterscheiden sich um genau einen Millimeter. Sage die beiden Ergebn
 | Speicher und undefiniertes Verhalten | Grundstand mit ASan und UBSan | `make asan` |
 | Format, Namen und Doxygen | clang-format, clang-tidy und Doxygen | `make konventionen` |
 
-Die Vergleichsläufe übersetzen dieselben Quellen in verschiedenen Sprachmodi. CAN-01 bleibt C-Code. Für die Odometrie bindet C++ den separat als C übersetzten Decoder ein. Der [Testleitfaden](Python-C-Cpp-lokal-testen-mit-Git.md) enthält zusätzlich eine unabhängige Python-Referenz für die zehn gemeinsamen Fälle. Python, ROS 2, MATLAB und ein Mikrocontroller sind für den C-Build entbehrlich.
+Die Vergleichsläufe übersetzen dieselben Quellen in verschiedenen Sprachmodi. CAN-01 bleibt C-Code. Für die Odometrie bindet C++ den separat als C übersetzten Decoder ein. Der [Testleitfaden](Python-C-Cpp-lokal-testen-mit-Git.md) enthält zusätzlich eine unabhängige Python-Referenz für die 16 gemeinsamen Fälle. Python, ROS 2, MATLAB und ein Mikrocontroller sind für den C-Build entbehrlich.
 
 Die [Namensregeln](namenskonventionen_fahrzeugtechnik_robotik.md) erklären die Eingabefelder. Die [Kommentarregeln](kommentar_konventionen_fahrzeugtechnik_robotik.md) verbinden Anforderung, Vertrag und Prüffälle. Die unten aufgeführten Normen sind Lernstoff. Diese Übung beinhaltet weder eine Normbewertung noch eine Hardwareabnahme.
 
@@ -142,7 +142,38 @@ Beide AMR-Nachrichten verwenden klassische 11-Bit-Datenrahmen und `float32` in L
 
 Im [Lernweg](../lernweg.md) sind die Zwischenschritte zum Nachrechnen aufgeführt. Für ein Protokoll Datum, Sprachmodus, lokale Änderungen, Fall-ID, Eingaben, Sollwert, Istwert und Ergebnis festhalten. Messungen am Prüfstand gesondert kennzeichnen.
 
-## 5. Weiterführende Quellen
+## 5. Dritte Iteration · PID-01 für die Raddrehzahlen
+
+**Anforderung PID-01.** Für jedes vollständige Encoderfenster die gerichteten Drehzahlen beider Räder getrennt regeln. Pro Rad eine eigene Sollwertrampe, Messglättung, Fehlerhistorie und I-Summe führen. Nur bei gültigem Paar beide Ausgaben gemeinsam übernehmen. Im Grundstand gelten Kp = 0,4 s/rad, Ki = 0,1/rad und Kd = 0 s²/rad. Die Stellgrößen sind dimensionslos.
+
+**Prüfkette** · [AMR-Parameter](../amr-abgleich.md) → [PID-Vertrag](../../include/wheel_pid.h) und [Radpaar](../../include/wheel_control.h) → [Berechnung](../../src/wheel_pid.c) und [PWM](../../src/wheel_control.c) → [Tests](../../tests/test_pid.c) → `make lernen3`.
+
+| Fall | Eingabe oder Bedingung | Erwartung |
+| --- | --- | --- |
+| P01 | Zweimal 1 rad/s Abweichung, je 20 ms, AMR-Werte | 0,402 und 0,404 |
+| P02 | Nur Kp = 0,25 bei −2, 0 und +1 rad/s | −0,5, 0 und +0,25 |
+| P03 | Nur Ki = 2 bei +2 rad/s für 10 und 30 ms, dann Fehler null | 0,04, 0,16 und 0,16 |
+| P04 | Nur Kd = 0,02 bei Fehler 1, 1 und 0 rad/s über 20, 20 und 40 ms | 0,5, 0,25 und −0,25 |
+| P05 | Kd = 0,01 zusätzlich zum AMR-PI, Fehler 1 und 0 rad/s | 0,652 und −0,123 |
+| P06 | Abweichung +4 und −4 rad/s bei 20 ms | Ausgang ±1, I erst 0,008, dann 0 |
+| P07 | 500 Schritte mit ±5 rad/s, dann Gegenfehler von 1 rad/s | I begrenzt auf ±1, danach Ausgang ±0,598 |
+| P08 | Reset nach aktivem PID | Historie null, erster Schritt wie P05 |
+| P09 | Dauer 1 und 100 ms sowie außerhalb, NaN und unendlich | Beide Grenzen gültig, sonst Fehler und Reset |
+| P10 | Fehlender Zeiger, unzulässige Verstärkung, Signal- oder Rechenfehler | Fehlerstatus, vorhandener Zustand gelöscht |
+| P11 | Sollsprung auf 4 rad/s, zwei Fenster ohne Ticks | Rampe 0,1 und 0,2 rad/s, Motorwert 0 und 35. Mit Kd = 0,01 sind die Stellgrößen 0,0652 und 0,1181 |
+| P12 | Links +1 Tick, rechts −1 Tick in 20 ms, dann null | EMA zuerst +0,125899 und −0,126135 rad/s, dann je 70 % |
+| P13 | Gegenlauf, anschließend Messänderung nur links | Getrennte I-Summen, rechter Ausgang 0,203 |
+| P14 | Sperre, Wiederfreigabe, beide Ziele null | Sofort PWM null bei Sperre und Nullziel, Messfilter läuft weiter |
+| P15 | Betrag knapp unter und genau bei 0,08, beide Vorzeichen | Meldung jeweils Betrag 20, Motorwert Betrag 0 bzw. 35 |
+| P16 | Fehlende Ticks, falsche Dauer oder unplausibler Wert auf einer Seite | Beide Seiten zurücksetzen |
+| P17 | Zwei 1-ms-Fenster, rechts kein Wunsch | Links 0,005 und 0,01 rad/s, Regler erst im zweiten Schritt aktiv |
+| P18 | Rechts von 9 auf 4 Ticks, links konstant | Rechts mehr als 50 PWM-Schritte Zuwachs, links Änderung von u unter 0,001 |
+| P19 | Nur rechts läuft der P-Anteil über | Gesamte Ausgabe verwerfen, nächster Start wie P11 |
+| P20 | CAN-01 bei 210, 230 und 250 ms, danach neuer Empfang | Beide Motorwerte 0, 35, 0 und 0. Die Rampe beginnt neu. |
+
+Der [Lernweg](../lernweg.md) enthält Formeln und Rechenproben. P04, P05 und P11 aktivieren den D-Anteil für den Vergleich. P20 koppelt die lokale Vorwärtsfreigabe an den Antrieb. Die [Demo](../../src/c/pid_demo.c) untersucht einen synthetischen Lastwechsel ohne Hardwarezugriff.
+
+## 6. Weiterführende Quellen
 
 - [ISO 26262-6:2018 – Geltungsbereich und Aufgaben der Softwareentwicklung](https://www.iso.org/standard/68388.html)
 - [MISRA – unterstützte C-Sprachversionen](https://misra.org.uk/misra-c/)
