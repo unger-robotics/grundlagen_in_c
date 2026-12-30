@@ -364,19 +364,20 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 | `make asan` | AddressSanitizer und UndefinedBehaviorSanitizer |
 | `make konventionen` | Format, ausgewählte Namen und Verträge |
 | `make doku` | API unter `bin/doxygen/html/index.html` |
-| `make pdf` | Beide Handbücher unter `output/pdf/` |
+| `make lernuebersicht` | Eine DIN-A4-Seite im Hochformat |
+| `make pdf` | Zwei Handbücher, beide Kurzinfos und Lernübersicht |
 
-`make amr-abgleich` prüft Kinematik, PID und PWM gegen die lokalen C++-Header und die Formeln aus `controlTask`. Setze `AMR_PROJEKT` auf die lokale Kopie von `amr-autonomy-lab`.
+`make amr-abgleich` prüft Kinematik, PID und PWM gegen die Firmware. Setze `AMR_PROJEKT` auf den Pfad zu `amr-autonomy-lab`.
 
-**Druckfassung.** Lege `schreiben_md_pdf` neben das Lernprojekt oder gib den Pfad an (Unger 2026b). Verwende Pandoc ab 3.10 und XeLaTeX mit `siunitx` und `pdflscape`. Für die Grafiken und Prüfungen brauchst du `rsvg-convert`, Python 3 und qpdf.
+**Druckfassung** (Unger 2026b). Du brauchst Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
 
 ```sh
 make pdf SCHREIBEN_MD_PDF=../schreiben_md_pdf
 ```
 
-`scripts/handbuecher.sh` baut beide PDFs in einer Kopie der Vorlage. Erst nach der Prüfung aller Sprungziele ersetzt es die Druckfassungen. Prüfe das Seitenbild.
+Vor dem Ersetzen der Dateien in `output/pdf/` prüft `scripts/handbuecher.sh` die PDF-Struktur, Sprungziele und das Seitenformat der Lernübersicht. Prüfe danach Umbrüche und Grafiken.
 
-**Lokal geprüft** (Codex 2026, Probe 2) · macOS 27.3.1 auf arm64, SDK 27.3, Apple Clang 21.0.0, GNU Make 3.81, LLVM-Werkzeuge 23.1.8, Doxygen 1.18.0, Pandoc 3.15, TeX Live 2026, rsvg-convert 2.63.5, Python 3.9.6 und qpdf 12.4.4.
+**Werkzeuge.** `docs/entwicklerinfo.md` nennt die lokalen Versionen (Codex 2026, Probe 2) und die Prüfungen auf GitHub.
 
 # Quellen
 

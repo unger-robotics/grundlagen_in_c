@@ -1,10 +1,12 @@
 # Grundlagen in C und C++ für Fahrzeugtechnik und Robotik
 
-Du lernst C und C++ an kleinen Programmen für einen autonomen mobilen Roboter (AMR). In sechs Übungen führt der Weg von der CAN-Freigabe über Sensordaten, Odometrie und Radregelung bis zur inversen Kinematik, Vorwärtskinematik und geschlossenen Regelung des Differentialantriebs. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
+Warum fährt ein Roboter trotz gleicher Radbefehle einen Bogen? In sechs Übungen baust du mit C17 und C++17 einen Regelkreis für den Differentialantrieb eines autonomen mobilen Roboters (AMR) auf. Du prüfst CAN-Telegramme, filterst Messwerte, berechnest die Bewegung und regelst die Raddrehzahlen. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
+
+**Zum Einstieg** · [Benutzerinfo mit dem ersten Fahrversuch](docs/benutzerinfo.md) · [Lernübersicht auf einer DIN-A4-Seite](docs/Lernübersicht_eine-seite-din-a4.md) · [Entwicklerinfo mit Prüfablauf und Werkzeugversionen](docs/entwicklerinfo.md)
 
 | Was möchtest du tun? | Einstieg |
 | --- | --- |
-| Den ersten Test starten und seine Ausgabe verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und einem Lastversuch |
+| Versuche durchführen und Messwerte verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und [CSV-Vergleich](docs/anwenderdoku.md#9-zwei-fahrten-als-csv-vergleichen) |
 | Den Antrieb bei einseitiger Last regeln | [REG-01](#sechste-iteration--geschlossener-regelkreis) · `make run-regelkreis` · `make lernen6` |
 | Aus Drehzahlen oder Ticks die Bewegung bestimmen | [KIN-02](#fünfte-iteration--vorwärtskinematik) · `make run-vorwaertskinematik` · `make lernen5` |
 | Einen Fahrwunsch in Radziele umrechnen | [KIN-01](#vierte-iteration--inverse-kinematik) · `make run-kinematik` · `make lernen4` |
@@ -14,7 +16,7 @@ Du lernst C und C++ an kleinen Programmen für einen autonomen mobilen Roboter (
 | Einen Grenzfall selbst nachrechnen | [Lernweg](docs/lernweg.md) · [Testtabelle](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) · [AMR-Abgleich](docs/amr-abgleich.md) |
 | Aufgaben und Fortschritt festhalten | [Lernboard](kanban_board.html) lokal im Browser öffnen |
 
-Die beiden Handbücher kannst du direkt als Markdown lesen oder mit `make pdf` [als PDF erzeugen](#handbücher-als-pdf-erzeugen).
+Auf GitHub kannst du alle fünf Dokumente direkt lesen. Lokal erzeugt `make lernuebersicht` die einzelne A4-Seite und `make pdf` [alle fünf Druckfassungen](#handbücher-als-pdf-erzeugen).
 
 ## Einstieg in CAN-01
 
@@ -204,6 +206,8 @@ make -s regelkreis-csv > bin/regelkreis.csv
 | Gierwinkel nach 2,4 s | −0,0799 rad | −0,3015 rad |
 | Seitlicher Versatz nach 4,0 s | 13,6 mm rechts | 58,4 mm rechts |
 
+**Selbst ausprobieren.** Vergleiche bei 1400 ms `right_pwm` mit und ohne Zusatzlast. Der Regler gibt rechts 135 bzw. 92 Schritte aus. In beiden Läufen bleibt `open_pwm` bei 102. [Kapitel 9 der Anwenderdokumentation](docs/anwenderdoku.md#9-zwei-fahrten-als-csv-vergleichen) zeigt, wie du beide CSV-Dateien erzeugst und Winkel, Drehrate und Sperre auswertest.
+
 **Warum bleibt eine Abweichung?** Die Regelung korrigiert die Raddrehzahlen. Der seitliche Versatz geht nicht als Regelgröße ein. [S02](tests/test_drive_path.cpp) berechnet die Lage aus den simulierten Tickzuwächsen. Ohne Zusatzlast bleibt der Betrag des Gierwinkels in beiden Fahrten unter 0,005 rad.
 
 **Stopp bei 3,2 s.** Das letzte simulierte Abstandstelegramm `0x110` traf bei 2,95 s ein. CAN-01 sperrt nach 250 ms. Die Motor-PWM fällt auf beiden Seiten sofort auf null. Die gefilterte Längsgeschwindigkeit beträgt noch 0,1180 m/s. In der Spalte `v EMA` siehst du die Wirkung von Trägheit und Messfilter.
@@ -239,14 +243,15 @@ Der [Regelkreis](include/drive_loop.h) akzeptiert auch Kurven, Rückwärtsfahrt 
 | `make asan` | Alle Programme mit AddressSanitizer und UndefinedBehaviorSanitizer prüfen |
 | `make konventionen` | Format, ausgewählte Namen und öffentliche Header prüfen |
 | `make doku` | Die [API-Übersicht](docs/api.md) und die Verträge aus [include/](include/) als HTML unter `bin/doxygen/html/index.html` erzeugen |
-| `make pdf` | Anwender- und Entwicklerdokumentation mit Grafiken unter `output/pdf/` erzeugen |
-| `make clean` | `bin/` einschließlich der API-Referenz entfernen. Die Handbücher bleiben erhalten. |
+| `make lernuebersicht` | [Lernübersicht](docs/Lernübersicht_eine-seite-din-a4.md) erstellen und auf genau eine DIN-A4-Seite im Hochformat prüfen |
+| `make pdf` | Beide Handbücher, Benutzerinfo, Entwicklerinfo und Lernübersicht in `output/pdf/` erzeugen |
+| `make clean` | `bin/` einschließlich der API-Referenz und dort gespeicherter CSV-Dateien entfernen. Die PDFs bleiben erhalten. |
 
 `make matrix` braucht Compiler mit Unterstützung für die neueren Sprachstände. `make konventionen` benötigt zusätzlich clang-format, clang-tidy und Doxygen. Die [Testanleitung](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) beschreibt die Einzelziele und eine freiwillige Gegenprobe mit Python 3.
 
 ## Handbücher als PDF erzeugen
 
-`make pdf` verwendet das Makefile, die Schriften und den AMR-Stil aus [unger-robotics/schreiben_md_pdf](https://github.com/unger-robotics/schreiben_md_pdf). Der C- und C++-Build bleibt davon unabhängig. Für den PDF-Bau brauchst du GNU Make, Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3 und qpdf.
+`make pdf` verwendet das Makefile, die Schriften und den AMR-Stil aus [unger-robotics/schreiben_md_pdf](https://github.com/unger-robotics/schreiben_md_pdf). Der C- und C++-Build bleibt davon unabhängig. Für den PDF-Bau brauchst du GNU Make, Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
 
 Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `46c5580`](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580).
 
@@ -259,10 +264,13 @@ Bei vorhandener Vorlage genügt `make pdf`. Das Makefile sucht der Reihe nach in
 
 | Markdown-Quelle | Lokale Druckfassung |
 | --- | --- |
-| [docs/anwenderdoku.md](docs/anwenderdoku.md) | `output/pdf/anwenderdoku.pdf` |
-| [docs/entwicklerdoku.md](docs/entwicklerdoku.md) | `output/pdf/entwicklerdoku.pdf` |
+| [Lernübersicht](docs/Lernübersicht_eine-seite-din-a4.md) | `output/pdf/Lernübersicht_eine-seite-din-a4.pdf` |
+| [Benutzerinfo](docs/benutzerinfo.md) | `output/pdf/benutzerinfo.pdf` |
+| [Entwicklerinfo](docs/entwicklerinfo.md) | `output/pdf/entwicklerinfo.pdf` |
+| [Anwenderdokumentation](docs/anwenderdoku.md) | `output/pdf/anwenderdoku.pdf` |
+| [Entwicklerdokumentation](docs/entwicklerdoku.md) | `output/pdf/entwicklerdoku.pdf` |
 
-Bearbeite die Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handbuecher.sh) arbeitet in einer temporären Kopie der Vorlage, prüft beide PDFs sowie ihre internen Verweise und ersetzt dann die bisherigen Fassungen. Die PDFs bleiben lokal und sind von Git ausgenommen.
+Bearbeite die Markdown-Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handbuecher.sh) arbeitet in einer temporären Kopie der Vorlage. Es prüft die PDF-Struktur und alle internen Sprungziele. Erst wenn auch die Lernübersicht auf genau eine DIN-A4-Seite im Hochformat passt, ersetzt es die bisherigen Fassungen. Die PDFs bleiben lokal und sind von Git ausgenommen.
 
 ## Projektstruktur
 
@@ -270,15 +278,18 @@ Bearbeite die Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handb
 grundlagen_in_c/
 ├── docs/
 │   ├── amr-abgleich.md     AMR-Parameter, Datenformate und Nachweise
-│   ├── anwenderdoku.md     Einstieg, Versuche und Fehlersuche
+│   ├── benutzerinfo.md     Erster Fahrversuch mit und ohne Last
+│   ├── anwenderdoku.md     Einstieg, CSV-Auswertung und Fehlersuche
+│   ├── entwicklerinfo.md   Quellcode, Werkzeuge und Prüfablauf
 │   ├── entwicklerdoku.md   Architektur, Schnittstellen und Prüfungen
 │   ├── api.md              Startseite der Doxygen-Referenz
-│   ├── lernweg.md
+│   ├── Lernübersicht_eine-seite-din-a4.md
+│   ├── lernweg.md          Rechenwege und Gegenproben
 │   └── konventionen/       Vier Leitfäden für die Übungen
 ├── images/                 Zeitdiagramme, Kinematik und Datenfluss als SVG
 ├── include/                Öffentliche Schnittstellen mit Doxygen-Verträgen
 ├── scripts/
-│   ├── handbuecher.sh      Beide Handbücher bauen und prüfen
+│   ├── handbuecher.sh      Druckfassungen bauen und prüfen
 │   ├── pid_diagramm.py     Simulierte Drehzahl und PWM zeichnen
 │   └── regelkreis_diagramm.py  Regelung und Vorsteuerung vergleichen
 ├── src/

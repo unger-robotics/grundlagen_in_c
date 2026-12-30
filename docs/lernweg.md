@@ -2,6 +2,8 @@
 
 [Startseite](../README.md) · [Anwenderdokumentation](anwenderdoku.md) · [Entwicklerdokumentation](entwicklerdoku.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
 
+**Für die erste Runde** findest du in der [Benutzerinfo](benutzerinfo.md) zwei Startbefehle für CAN-01 und den Lastversuch. Die [einseitige Lernübersicht](Lernübersicht_eine-seite-din-a4.md) enthält zu jeder Übung einen Einzeltest. Vergleiche nach dem Test deine Vorhersage mit dem Rechenweg unten. Für die Arbeit am Code ordnet die [Entwicklerinfo](entwicklerinfo.md) die Prüfungen den Modulen zu.
+
 **Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenproben in den Abschnitten 9 bis 11 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und erklären, wie das gemessene Radpaar die nächste Motor-PWM beeinflusst.
 
 ## 1. Was kommt überhaupt an?

@@ -50,7 +50,7 @@ Die Grundstände sind C17 und C++17. `make matrix` ergänzt C23 mit C++20 und C+
 
 Die [Anwenderdokumentation](docs/anwenderdoku.md) beschreibt Versuche mit erwarteten Ergebnissen. Die [Entwicklerdokumentation](docs/entwicklerdoku.md) erklärt Datenfluss, Schnittstellen und Prüfungen. Bei Änderungen an Grenzwerten, Fall-IDs oder Ausgaben auch die [Grafiken](images/), den [Lernweg](docs/lernweg.md) und die README abgleichen.
 
-`make doku` erzeugt die [API-Startseite](docs/api.md) und die Referenz aus den Headern. `make pdf` baut beide Handbücher mit der [separaten Vorlage](https://github.com/unger-robotics/schreiben_md_pdf) in `output/pdf/`. Bei Bedarf `SCHREIBEN_MD_PDF` setzen. Die [Bauanleitung](README.md#handbücher-als-pdf-erzeugen) nennt die Werkzeuge. Vor der Weitergabe alle Seiten auf Umbrüche, Tabellen und lesbare Beschriftungen prüfen. Nur die Quellen gehören ins Repository.
+`make doku` erzeugt die [API-Startseite](docs/api.md) und die Referenz aus den Headern. `make pdf` baut beide Handbücher, [Benutzerinfo](docs/benutzerinfo.md), [Entwicklerinfo](docs/entwicklerinfo.md) und [Lernübersicht](docs/Lernübersicht_eine-seite-din-a4.md) mit der [separaten Vorlage](https://github.com/unger-robotics/schreiben_md_pdf) in `output/pdf/`. `make lernuebersicht` baut nur die Lernübersicht. Beide Ziele prüfen, dass sie genau eine DIN-A4-Seite im Hochformat belegt. Bei Bedarf `SCHREIBEN_MD_PDF` setzen. Die [Bauanleitung](README.md#handbücher-als-pdf-erzeugen) nennt die Werkzeuge. Vor der Weitergabe alle Seiten auf Umbrüche, Tabellen und lesbare Beschriftungen prüfen. Nur die Quellen gehören ins Repository.
 
 ## Stil
 

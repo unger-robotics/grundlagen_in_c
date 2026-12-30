@@ -8,9 +8,17 @@ if [ -z "$template_dir" ] || [ ! -f "$template_dir/Makefile" ] ||
   echo 'Vorlage fehlt. Verwende make pdf SCHREIBEN_MD_PDF=/Pfad/zu/schreiben_md_pdf' >&2
   exit 1
 fi
-for tool in pandoc xelatex rsvg-convert python3 qpdf; do
+for tool in pandoc xelatex rsvg-convert python3 qpdf pdfinfo; do
   command -v "$tool" >/dev/null || { echo "PDF-Bau benötigt $tool." >&2; exit 1; }
 done
+
+sheet=Lernübersicht_eine-seite-din-a4
+case "${2:-pdf}" in
+  pdf) set -- docs/anwenderdoku.pdf docs/entwicklerdoku.pdf docs/benutzerinfo.pdf \
+              docs/entwicklerinfo.pdf docs/lernuebersicht.pdf ;;
+  lernuebersicht) set -- docs/lernuebersicht.pdf ;;
+  *) echo 'Unbekanntes PDF-Ziel.' >&2; exit 1 ;;
+esac
 
 out=output/pdf
 mkdir -p "$out"
@@ -22,24 +30,36 @@ cp -R "$template_dir/latex" "$work/"
 mkdir "$work/docs" "$work/images"
 cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg images/pid-regelverlauf.svg \
   images/kinematik-differentialantrieb.svg images/vorwaertskinematik.svg \
-  images/regelkreis-vergleich.svg "$work/images/"
+  images/regelkreis-vergleich.svg images/regelkreis-signalfluss.svg "$work/images/"
+
+# Auf den Kurzblättern entfällt das Inhaltsverzeichnis. Die Vorlage bleibt unverändert.
+printf '\n%s\n' 'docs/benutzerinfo.pdf docs/entwicklerinfo.pdf docs/lernuebersicht.pdf: PANDOC_OPTS += --toc=false' >> "$work/Makefile"
 
 # Nur für die Druckfassung werden die mit schmalem geschütztem Leerzeichen
 # verbundenen Messwerte an siunitx übergeben. GitHub zeigt die gleichen Einheiten.
-for name in anwenderdoku entwicklerdoku; do
+for target in "$@"; do
+  source="${target%.pdf}.md"
+  # In der temporären Makefile-Kopie bleibt der Zielname auch auf macOS in ASCII.
+  if [ "$target" = docs/lernuebersicht.pdf ]; then source="docs/$sheet.md"; fi
   sed -E -e 's/^<!-- Seitenumbruch -->$/\\newpage/' \
     -e 's/^(!\[.*\]\(.*\.svg\))$/\1{.hoch}/' \
     -e 's@([0-9]+(,[0-9]+)?) (ms|mm|m/s|m|rad/s|rad)@\\qty{\1}{\3}@g' \
     -e 's@([0-9]+) %@\\qty{\1}{\\percent}@g' \
-    "docs/$name.md" > "$work/docs/$name.md"
+    "$source" > "$work/${target%.pdf}.md"
 done
-make -s -C "$work" docs/anwenderdoku.pdf docs/entwicklerdoku.pdf
+make -s -C "$work" "$@"
 
-# Die letzten geprüften Fassungen erst nach erfolgreicher Prüfung beider Bücher ersetzen.
+# Vor dem Ersetzen der bisherigen Fassungen alle angeforderten PDFs prüfen.
 for pdf in "$work"/docs/*.pdf; do
   qpdf --check "$pdf"
   qpdf --json=2 --json-key=qpdf "$pdf" > "$work/links.json"
   python3 "$work/latex/linkziele.py" < "$work/links.json"
 done
+LC_ALL=C pdfinfo "$work/docs/lernuebersicht.pdf" | awk '
+  /^Pages:/ { pages = $2 }
+  /^Page size:/ { width = $3; height = $5 }
+  END { exit !(pages == 1 && width >= 594 && width <= 596 && height >= 841 && height <= 843) }
+' || { echo 'Die Lernübersicht muss genau eine DIN-A4-Seite im Hochformat belegen.' >&2; exit 1; }
+mv "$work/docs/lernuebersicht.pdf" "$work/docs/$sheet.pdf"
 mv "$work"/docs/*.pdf "$out/"
 printf 'Druckfassungen in %s/\n' "$out"

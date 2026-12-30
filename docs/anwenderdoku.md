@@ -138,9 +138,9 @@ Beide Räder sollen 4 rad/s erreichen. Die gestrichelte Linie zeigt den schrit
 
 **Anlauf.** Alle 20 ms steigt der Sollwert um 0,1 rad/s. Im ersten Schritt beträgt die Stellgröße `u` nur 0,0402. Erst ab einem Betrag von 0,08 setzt das Modell einen Motorwert. Deshalb siehst du nach 20 ms null und nach 40 ms schon 35 Schritte (Unger 2026b).
 
-**Lastwechsel.** Vergleiche die Zeilen bei 1 200 und 1 400 ms. Rechts fällt die Drehzahl von 3,444 auf 2,903 rad/s. Um den größeren Fehler zu verringern, erhöht der rechte Regler die PWM von 75 auf 135. Links ändert sie sich nur von 85 auf 87.
+**Lastwechsel.** Vergleiche die Zeilen bei 1200 ms und 1400 ms. Rechts fällt die Drehzahl von 3,444 auf 2,903 rad/s. Um den größeren Fehler zu verringern, erhöht der rechte Regler die PWM von 75 auf 135. Links ändert sie sich nur von 85 auf 87.
 
-**Stopp.** Bei 3 200 ms fallen beide PWM-Werte auf null. Die Räder rollen noch aus. Die Kurven stammen aus einem vereinfachten Motorversuch im Rechner (Codex 2026).
+**Stopp.** Bei 3200 ms fallen beide PWM-Werte auf null. Die Räder rollen noch aus. Die Kurven stammen aus einem vereinfachten Motorversuch im Rechner (Codex 2026).
 
 > [!TIP] Den D-Anteil ausprobieren
 >
@@ -214,17 +214,44 @@ make lernen6 FALL=S02
 
 ![Oben siehst du die Drehung seit dem Start, unten die Ansteuerung des rechten Motors.](../images/regelkreis-vergleich.svg)
 
-**Blau.** Jeder Radregler vergleicht seine Sollrampe mit der gefilterten Drehzahl. Nach dem Lastwechsel dreht sich das rechte Rad langsamer. Zwischen 1 200 und 1 400 ms erhöht der Regler die rechte Motor-PWM von 75 auf 135 Schritte.
+**Blau.** Jeder Radregler vergleicht seine Sollrampe mit der gefilterten Drehzahl. Nach dem Lastwechsel dreht sich das rechte Rad langsamer. Zwischen 1200 ms und 1400 ms erhöht der Regler die rechte Motor-PWM von 75 auf 135 Schritte.
 
-**Orange.** Die Vorsteuerung berechnet die PWM nur aus der Sollrampe. Während der Last bleiben beide Motorwerte bei 102. Der AMR dreht weiter nach rechts. Bei 2 400 ms beträgt der Gierwinkel −0,3015 rad. Mit Regelung sind es −0,0799 rad (Codex 2026).
+**Orange.** Die Vorsteuerung berechnet die PWM nur aus der Sollrampe. Während der Last bleiben beide Motorwerte bei 102. Der AMR dreht weiter nach rechts. Bei 2400 ms beträgt der Gierwinkel −0,3015 rad. Mit Regelung sind es −0,0799 rad (Codex 2026).
 
-**Bei 3 200 ms** ist der letzte Abstandswert 250 ms alt. CAN-01 sperrt. Die Sollgeschwindigkeit und beide Motorwerte fallen auf null. Die Spalte `v EMA` zeigt noch 0,1180 m/s. Das Modell rollt aus und der Messfilter reagiert verzögert.
+**Bei 3200 ms** ist der letzte Abstandswert 250 ms alt. CAN-01 sperrt. Die Sollgeschwindigkeit und beide Motorwerte fallen auf null. Die Spalte `v EMA` zeigt noch 0,1180 m/s. Das Modell rollt aus und der Messfilter reagiert verzögert.
 
-**Zurück auf die Linie?** Nach vier Sekunden liegt die Achsmitte mit Regelung 13,6 mm rechts der Startachse, mit Vorsteuerung 58,4 mm. Die Regler korrigieren die Raddrehzahlen. Für eine Rückkehr zur Linie fehlt ihnen die seitliche Position. Vergleiche die letzte Zeile mit dem Versuch ohne Zusatzlast.
+**Zurück auf die Linie?** Nach vier Sekunden liegt die Achsmitte mit Regelung 13,6 mm rechts der Startachse, mit Vorsteuerung 58,4 mm. Die Regler korrigieren die Raddrehzahlen. Für eine Rückkehr zur Linie fehlt ihnen die seitliche Position. Den seitlichen Versatz berechnet S02 aus den Ticks. In der Demo siehst du die Winkel.
 
 <!-- Seitenumbruch -->
 
-## 9 Fehler finden und Fortschritt festhalten
+## 9 Zwei Fahrten als CSV vergleichen
+
+Wann reagiert der Regler auf die Last und wann greift die Sperre? Im Terminal siehst du nur ausgewählte Zeitpunkte. Die CSV-Dateien enthalten je 200 Schritte zu 20 ms und eine Kopfzeile mit 20 Spalten.
+
+```sh
+make run-regelkreis
+make -s regelkreis-csv > bin/mit-last.csv
+./bin/drive_loop_demo --csv --no-load > bin/ohne-last.csv
+```
+
+Der erste Befehl erzeugt auch den Ordner `bin/`. Öffne beide Dateien in einer Tabellenkalkulation. Wähle **Komma als Trennzeichen** und **Punkt als Dezimalzeichen**. In der Spalte `time_ms` steht die Zeit seit dem Start.
+
+**Vergleiche bei 1400 ms** die Spalten `load_right`, `right_pwm` und `open_pwm`. Die 1 kennzeichnet die Zusatzlast. Der Regler reagiert auf die geringere Drehzahl. Die Vorsteuerung gibt in beiden Versuchen denselben Motorwert aus.
+
+| Zusatzlast | PWM mit PI bei 1400 ms | PWM offen bei 1400 ms | Winkel mit PI bei 2400 ms |
+| --- | ---: | ---: | ---: |
+| Ja | 135 | 102 | −0,079877 rad |
+| Nein | 92 | 102 | +0,000784 rad |
+
+**Winkel oder Drehrate?** Die Spalte `yaw_rad` zeigt die Drehung seit dem Start. Die Spalte `raw_yaw_rate_radps` zeigt die Drehrate im letzten Zeitfenster. Bei 2400 ms ist die Rate mit Last schon leicht positiv, der Winkel aber noch negativ. Der Roboter dreht gerade nach links und zeigt weiterhin rechts an der Startlinie vorbei.
+
+**Untersuche die Sperre.** Suche in `mit-last.csv` die erste Zeile mit `enabled` gleich 0. Bei 3200 ms erreicht `age_ms` den Wert 250. Beide PWM-Werte fallen auf null. Die Encoder melden noch acht Ticks links und neun rechts. Bei 4000 ms kommen keine Ticks mehr hinzu. `raw_mps` ist dann null, `filtered_mps` noch 0,003560 m/s.
+
+**Ergebnisse aufheben.** `make clean` löscht den Ordner `bin/` mit den beiden Dateien. Kopiere sie vor dem Aufräumen in deinen Versuchsordner, wenn du sie behalten möchtest.
+
+<!-- Seitenumbruch -->
+
+## 10 Fehler finden und Fortschritt festhalten
 
 | Ziel | Befehl |
 | --- | --- |

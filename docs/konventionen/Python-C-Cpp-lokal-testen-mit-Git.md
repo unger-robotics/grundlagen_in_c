@@ -148,14 +148,15 @@ Der optionale [Abgleich](../../tests/loop_reference.cpp) in `make amr-abgleich` 
 | `make asan` | Vollständigen Lauf mit AddressSanitizer und UndefinedBehaviorSanitizer ausführen |
 | `make konventionen` | Format, ausgewählte Bezeichner und öffentliche Schnittstellen prüfen |
 | `make doku` | Die [API-Übersicht](../api.md) und die öffentlichen Header mit Doxygen als HTML aufbereiten |
-| `make pdf` | Die [Anwenderdokumentation](../anwenderdoku.md) und die [Entwicklerdokumentation](../entwicklerdoku.md) bauen und die internen PDF-Verweise prüfen |
+| `make lernuebersicht` | Die [Lernübersicht](../Lernübersicht_eine-seite-din-a4.md) bauen und auf genau eine DIN-A4-Seite im Hochformat prüfen |
+| `make pdf` | Zusätzlich [Benutzerinfo](../benutzerinfo.md), [Entwicklerinfo](../entwicklerinfo.md) und beide Handbücher bauen. PDF-Struktur und Sprungziele aller fünf Ausgaben prüfen |
 | `make clean` | Das erzeugte Verzeichnis `bin/` mit allen Varianten und der HTML-Dokumentation entfernen |
 
 **Für einen einzelnen Fehler** zuerst die Fall-ID oder den Programmnamen eingrenzen. Bei einem Rechenfehler etwa `make run-test-bibliothek` verwenden. Für einen geänderten Sollwert zuerst die Ausgabe fachlich prüfen. `make erwartet-<name>` überschreibt die betreffende Soll-Datei. Danach ihren Inhalt und den Git-Diff kontrollieren. Der [Dateitest](../../tests/test_datei.sh) prüft zusätzlich den Dateiinhalt und den Fehlerfall eines blockierten Pfades.
 
 Der Grundstand liegt direkt unter `bin/`. Vergleichsläufe nutzen etwa `bin/c23-c++20/` und `bin/c17-c++17-address,undefined/`. Bei einem Wechsel des Compilers oder eigenen Warnoptionen mit `make -B check` neu bauen. Sprachmodi über `C_STD` und `CXX_STD` wählen, zum Beispiel `make check C_STD=c23 CXX_STD=c++20`.
 
-**Dokumentation prüfen.** Öffne nach `make doku` die Datei `bin/doxygen/html/index.html` und folge dem Verweis auf die geänderte Funktion. Die [PDF-Werkzeuge](../../README.md#handbücher-als-pdf-erzeugen) sind nur für `make pdf` erforderlich. Vergleiche die Beispielausgaben in `output/pdf/` mit den entsprechenden Einzeltests. Prüfe das Zeitdiagramm anhand von `make run-can01` und die Radwege anhand von `make run-odometrie`.
+**Dokumentation prüfen.** Öffne nach `make doku` die Datei `bin/doxygen/html/index.html` und folge dem Verweis auf die geänderte Funktion. Die [PDF-Werkzeuge](../../README.md#handbücher-als-pdf-erzeugen) sind nur für `make pdf` und `make lernuebersicht` erforderlich. Vergleiche die Beispielausgaben in `output/pdf/` mit den entsprechenden Einzeltests. Prüfe das Zeitdiagramm anhand von `make run-can01` und die Radwege anhand von `make run-odometrie`.
 
 ## 3. Optionale Gegenprobe mit Python 3
 

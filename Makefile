@@ -293,8 +293,8 @@ doku:
 
 # Der PDF-Bau verwendet die separate Vorlage, ohne die C-/C++-Ziele zu erweitern.
 SCHREIBEN_MD_PDF ?= $(firstword $(wildcard ../schreiben_md_pdf ../schreiben_md_pdf_github ../../latex/schreiben_md_pdf_github))
-pdf:
-	@sh scripts/handbuecher.sh "$(SCHREIBEN_MD_PDF)"
+pdf lernuebersicht:
+	@sh scripts/handbuecher.sh "$(SCHREIBEN_MD_PDF)" "$@"
 
 konventionen: format-check namen doku
 
@@ -307,4 +307,4 @@ clean:
 .PHONY: lernen4 $(TESTS4) run-kinematik
 .PHONY: lernen5 $(TESTS5) run-vorwaertskinematik
 .PHONY: lernen6 $(TESTS6) run-regelkreis regelkreis-csv regelkreis-diagramm
-.PHONY: format-check namen doku pdf konventionen
+.PHONY: format-check namen doku pdf lernuebersicht konventionen
