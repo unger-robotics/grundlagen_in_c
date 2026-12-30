@@ -53,6 +53,8 @@ Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis ent
 
 `make run-regelkreis` vergleicht Regelung und Vorsteuerung. `make lernen6 FALL=L03` prüft die zeitliche Reihenfolge und `make lernen6 FALL=S02` die Querabweichung.
 
+Für den gemeinsamen Lastversuch initialisiert drive_experiment_start() einen DriveExperiment. Wähle die Lastvariante beim Start. Rufe drive_experiment_step() bis DRIVE_EXPERIMENT_DURATION_MS einmal pro Fenster auf. Bei einem Fehler brich den Lauf ab. Für die Draufsicht integriert der C++-Export die Tickpaare aus `controlled` und `open` jeweils in eine eigene Lage. `make simulator` erzeugt beide Varianten für den Browser.
+
 ## Rechnen und Speicher verwalten
 
 `make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

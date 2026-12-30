@@ -7,6 +7,7 @@ Warum fährt ein Roboter trotz gleicher Radbefehle einen Bogen? In sechs Übunge
 | Was möchtest du tun? | Einstieg |
 | --- | --- |
 | Den Weg von CAN-01 bis zum Quadratkurs planen | [Iterationsplan](docs/iterationsplan.md) mit zwölf Übungen, Prüfzielen und anschließenden Vertiefungen |
+| Zwei AMR-Fahrspuren vergleichen | [Fahrsimulator REG-01](docs/amr-fahrsimulator.html) lokal im Browser öffnen · [Bedienung](docs/amr/README.md) |
 | Versuche durchführen und Messwerte verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und [CSV-Vergleich](docs/anwenderdoku.md#9-zwei-fahrten-als-csv-vergleichen) |
 | Den Antrieb bei einseitiger Last regeln | [REG-01](#sechste-iteration--geschlossener-regelkreis) · `make run-regelkreis` · `make lernen6` |
 | Aus Drehzahlen oder Ticks die Bewegung bestimmen | [KIN-02](#fünfte-iteration--vorwärtskinematik) · `make run-vorwaertskinematik` · `make lernen5` |
@@ -187,6 +188,12 @@ $$
 
 **REG-01** verbindet den Fahrwunsch mit zwei Radreglern und einem simulierten Differentialantrieb. Der AMR soll mit **0,13134 m/s geradeaus** fahren. Was geschieht, wenn das rechte Rad stärker belastet wird? Die [C17-Demo](src/c/drive_loop_demo.c) lässt zwei identische Antriebsmodelle mit derselben Sollrampe fahren.
 
+**Interaktiver Versuch.** Öffne [docs/amr-fahrsimulator.html](docs/amr-fahrsimulator.html) per Doppelklick. Die Three.js-Draufsicht zeigt zunächst die vollständigen Spuren. Starte die Fahrt mit ▶. Halte bei 1,40 s an und schalte die Zusatzlast rechts aus und ein. Vergleiche die rechte Motor-PWM. Springe dann zu 3,20 s und gehe mit → jeweils 20 ms weiter. Wie lange ändert sich die Achsposition noch?
+
+Der Browser spielt lokal vorberechnete [Fahrten](docs/amr/README.md) ab. Nach Änderungen am [C-Versuch](src/drive_experiment.c) oder an der [C++-Odometrie](src/odometry.cpp) erneuert `make simulator` beide Reihen. Zum Öffnen brauchst du weder einen Server noch eine Internetverbindung.
+
+[Eine interaktive Simulation für den AMR](docs/amr/interaktive-simulation.md) zeigt am Ausrollen nach der CAN-Sperre, warum Three.js für die Fahrversuche Vorrang hat. Später sollen kurze Lehrfilme aus Blender den mechanischen Aufbau erklären.
+
 ```sh
 make run-regelkreis
 ./bin/drive_loop_demo --no-load
@@ -236,6 +243,8 @@ Der [Regelkreis](include/drive_loop.h) akzeptiert auch Kurven, Rückwärtsfahrt 
 | `make test-fahrversuch` | Die beiden C++17-Fahrversuche mit der Odometrie prüfen |
 | `make -s regelkreis-csv` | 200 Schritte mit Ticks, Drehzahlen, PWM und Gierwinkeln als CSV ausgeben |
 | `make regelkreis-diagramm` | [Gierwinkel und Motor-PWM](images/regelkreis-vergleich.svg) mit Python 3 neu zeichnen |
+| `make simulator` | Beide Fahrten für den [AMR-Fahrsimulator](docs/amr-fahrsimulator.html) aus dem C/C++-Modell neu erzeugen |
+| `make test-simulator` | Beide gespeicherten Fahrten mit dem aktuellen Modell vergleichen, auch in `make check` |
 | `make -s pid-csv` | 200 Schritte mit Drehzahlen und Stellgrößen als CSV auf der Standardausgabe ausgeben |
 | `make pid-diagramm` | [SVG](images/pid-regelverlauf.svg) mit Python 3 aus der Simulation neu erzeugen |
 | `make vergleich` | 33 Programmausgaben byteweise mit [Soll-Dateien](tests/erwartet/) vergleichen |
@@ -278,6 +287,8 @@ Bearbeite die Markdown-Quellen und [SVG-Grafiken](images/). Das [Bauskript](scri
 ```text
 grundlagen_in_c/
 ├── docs/
+│   ├── amr-fahrsimulator.html   Interaktive Draufsicht für REG-01
+│   ├── amr/                Fahrspuren, Bedienung und lokale Three.js-Bibliothek
 │   ├── amr-abgleich.md     AMR-Parameter, Datenformate und Nachweise
 │   ├── benutzerinfo.md     Erster Fahrversuch mit und ohne Last
 │   ├── anwenderdoku.md     Einstieg, CSV-Auswertung und Fehlersuche
@@ -291,6 +302,8 @@ grundlagen_in_c/
 ├── images/                 Zeitdiagramme, Kinematik und Datenfluss als SVG
 ├── include/                Öffentliche Schnittstellen mit Doxygen-Verträgen
 ├── scripts/
+│   ├── fahrspuren.cpp      Tickpaare beider Antriebe in Fahrspuren umrechnen
+│   ├── three-offline.sh    Lokale Three.js-Bibliothek bei Bedarf erneuern
 │   ├── handbuecher.sh      Druckfassungen bauen und prüfen
 │   ├── pid_diagramm.py     Simulierte Drehzahl und PWM zeichnen
 │   └── regelkreis_diagramm.py  Regelung und Vorsteuerung vergleichen
@@ -304,6 +317,7 @@ grundlagen_in_c/
 │   ├── odometry.cpp        Lage der Achsmitte im Startkoordinatensystem
 │   ├── diff_drive.c        Vorwärtskinematik, inverse Kinematik und Tickumrechnung
 │   ├── drive_loop.c        Freigabe, Kinematik, Radregler und Messwerte
+│   ├── drive_experiment.c  Gemeinsamer Lastversuch für Konsole und Browser
 │   ├── motor_model.c       Motorträgheit und Encoder für PID-01 und REG-01
 │   ├── wheel_pid.c         PID-Kern für ein Rad
 │   ├── wheel_control.c     Beide Regelkreise und PWM-Ausgabe
@@ -315,6 +329,7 @@ grundlagen_in_c/
 │   ├── test_motion.cpp     Kinematik und Odometrie im Zusammenspiel
 │   ├── test_trajectory.cpp Vorwärtskinematik und Bahn der Achsmitte
 │   ├── test_drive_path.cpp Fahrversuche mit geregelten Rädern
+│   ├── test_simulator.cjs  Optionaler Browsertest für REG-01
 │   ├── *_reference.cpp     Optionale Vergleiche mit dem lokalen AMR-Fahrknoten
 │   ├── cases.h             Fallauswahl ab der zweiten Iteration
 │   ├── test_*_cli.sh       Eingaben und Fehlerstatus der Kinematik- und Regelkreisdemos

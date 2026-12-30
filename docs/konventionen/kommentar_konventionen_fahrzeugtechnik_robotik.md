@@ -64,7 +64,7 @@ Die [Anforderung REG-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verb
 
 - Beschreibe am [Regelschritt](../../include/drive_loop.h), welches Fenster die Eingaben abdecken und ab wann die neue Motor-PWM gilt. Nenne die Herkunft von Rohwerten und Filterwerten. Ein gültiger Stopp behält die Messung. Ein Fehler löscht den Regelzustand. [L10–L14](../../tests/test_drive_loop.c) prüfen die Unterscheidung.
 - Halte im [Motormodell](../../include/motor_model.h) die synthetischen Größen fest. Erkläre in der [Berechnung](../../src/motor_model.c), warum Tickbruchteile über die Fenstergrenze erhalten bleiben. Bei einem Modellfehler sind die gespeicherten Zuwächse alt.
-- Erkläre im [Fahrversuch](../../src/c/drive_loop_demo.c) die Zeitpunkte für Lastwechsel und Sperre. Bezeichne die unabhängige Variable der Vorsteuerung und den Rückführwert der Radregler. [S02](../../tests/test_drive_path.cpp) prüft den Ort über Radwege. Die [Abgrenzung zur Firmware](../amr-abgleich.md) erläutert, weshalb eine kleinere Abweichung keine Positionsregelung belegt.
+- Erkläre im [Fahrversuch](../../src/drive_experiment.c) die Zeitpunkte für Lastwechsel und Sperre. Bezeichne die unabhängige Variable der Vorsteuerung und den Rückführwert der Radregler. [S02](../../tests/test_drive_path.cpp) prüft den Ort über Radwege. Die [Abgrenzung zur Firmware](../amr-abgleich.md) erläutert, weshalb eine kleinere Abweichung keine Positionsregelung belegt.
 
 ## 1. Was gehört wohin?
 

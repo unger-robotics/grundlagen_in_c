@@ -107,7 +107,7 @@ Der [Regelkreis](../../include/drive_loop.h) trennt den Zustand der Regelung vom
 | `left_pwm`, `right_pwm` | Vorzeichenbehaftete Motorschritte nach Totzone, entsprechend `motor_counts`. `report_counts` bezeichnet den Meldewert vor Totzone. |
 | `yaw_rad`, `open_yaw_rad` | Gierwinkel in rad seit dem Start mit Rückführung bzw. Vorsteuerung. Die CSV-Spalte `raw_yaw_rate_radps` enthält die Gierrate in rad/s. |
 
-Der öffentliche Schritt `drive_loop_step` aktualisiert die Regler, `motor_model_step` schließt im Versuch ein Fenster mit der bisherigen PWM ab. Die [Demo](../../src/c/drive_loop_demo.c) verwendet `load_right` für die Zusatzlast am rechten Rad.
+Der öffentliche Schritt `drive_loop_step` aktualisiert die Regler, `motor_model_step` schließt im Versuch ein Fenster mit der bisherigen PWM ab. Der [Versuch](../../src/drive_experiment.c) verwendet `with_load` für die gewählte Variante und `loaded` für die Last rechts im letzten Fenster. In der CSV der [Demo](../../src/c/drive_loop_demo.c) heißt diese Spalte `load_right`.
 
 Die folgenden Beispiele für ROS 2, C++ und Python zeigen den Transfer in spätere Übungen. Für den lokalen Build werden nur C und C++ benötigt.
 

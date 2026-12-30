@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- ju -- 30-Dez-26 -- amr-fahrsimulator.html -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AMR-Fahrsimulator · REG-01</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="amr/simulator.css">
+  <script defer src="amr/vendor/three.min.js"></script>
+  <script defer src="amr/reg01.js"></script>
+  <script defer src="amr/draufsicht.js"></script>
+  <script defer src="amr/simulator.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="currentColor" stroke="none"/>
+        <g stroke="white" stroke-width="2.2">
+          <rect x="11" y="9" width="18" height="22" rx="5"/>
+          <path d="M7 17v8m26-8v8M16 20l4-4 4 4m-4-4v9"/>
+        </g>
+      </svg>
+      <h1>AMR-Fahrsimulator</h1>
+      <span class="divider"></span><span class="course">Grundlagen in C &amp; C++</span>
+      <button id="help" class="outline" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.1 2.3Q12 12 12 14m0 3v.1"/></svg>
+        Anleitung
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div class="title"><span class="tag">REG-01</span><h2>Geradeausfahrt</h2></div>
+      <label class="load">
+        <input type="checkbox" role="switch" id="load" checked>
+        <span class="switch"></span> Zusatzlast rechts <span class="window">1,20 – 2,40 s</span>
+      </label>
+    </div>
+    <noscript>Bitte aktiviere JavaScript für den Fahrsimulator.</noscript>
+    <p id="error" role="alert" hidden></p>
+    <div class="workbench">
+      <section class="panel player" aria-label="Fahrversuch">
+        <div id="field">
+          <svg id="grid" aria-hidden="true"></svg>
+          <canvas id="scene" role="img" aria-label="Draufsicht. Start links, Fahrtrichtung nach rechts. Negatives y bedeutet rechts von der Sollbahn."></canvas>
+          <svg id="markers" aria-hidden="true"></svg>
+          <div class="mapbar">
+            <div class="series" role="group" aria-label="Sichtbare Fahrspuren">
+              <button id="pi" aria-pressed="true" title="PI-Regelung ein- oder ausblenden">
+                <i class="swatch blue"></i>PI-Regelung
+              </button>
+              <button id="open" aria-pressed="true" title="Vorsteuerung ein- oder ausblenden">
+                <i class="swatch orange"></i>Vorsteuerung
+              </button>
+            </div>
+            <div class="zoom" role="group" aria-label="Kartenausschnitt">
+              <button id="out" title="Verkleinern" aria-label="Verkleinern">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              </button>
+              <button id="fit" title="Gesamte Fahrt einpassen" aria-label="Gesamte Fahrt einpassen">
+                <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              <button id="in" title="Vergrößern" aria-label="Vergrößern">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="mapfoot">
+            <span id="scale"></span>
+            <button id="points" aria-pressed="false" title="Fahrzeuge durch markierte Achsmitten ersetzen">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+              Messpunkte
+            </button>
+          </div>
+        </div>
+        <div class="transport">
+          <div class="clock"><output id="time" for="seek">4,00</output> / 4,00 s</div>
+          <div class="keys">
+            <button id="reset" title="Zum Start (Pos1)" aria-label="Zum Start">
+              <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 7"/></svg>
+            </button>
+            <button id="back" title="20 ms zurück (←)" aria-label="20 ms zurück">
+              <svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 5 9 12l9 7Z" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button id="play" aria-label="Abspielen" title="Abspielen (Leertaste)">
+              <svg viewBox="0 0 24 24"><path class="play" d="M6 3.8 20 12 6 20.2Z" fill="currentColor"/><path class="pause" d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+            </button>
+            <button id="next" title="20 ms vor (→)" aria-label="20 ms vor">
+              <svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M6 5 15 12 6 19Z" fill="currentColor" stroke="none"/></svg>
+            </button>
+          </div>
+          <label class="rate">
+            <svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Zm9-5 5-5"/><circle cx="12" cy="13" r="1"/></svg>
+            <select id="speed" aria-label="Wiedergabetempo">
+              <option value="0.25">0,25×</option><option value="0.5">0,5×</option>
+              <option value="1" selected>1×</option><option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+        <div class="timeline">
+          <div class="rail"><span></span></div>
+          <input id="seek" aria-label="Versuchszeit" type="range" min="0" max="200" value="200" step="1">
+          <div class="events">
+            <button data-ms="0">0 s</button>
+            <button data-ms="1200"><b>1,2 s</b><span>Last ein</span></button>
+            <button data-ms="2400"><b>2,4 s</b><span>Last aus</span></button>
+            <button data-ms="3200"><b>3,2 s</b><span>Sperre</span></button>
+            <button data-ms="4000">4 s</button>
+          </div>
+        </div>
+      </section>
+      <aside class="panel instruments" aria-label="Messwerte zum Zeitpunkt">
+        <div class="row"><h3>Messwerte</h3><span id="phase" class="state"></span></div>
+        <table>
+          <thead>
+            <tr><th scope="col">Achsmitte</th><th scope="col"><i class="dot blue"></i>PI</th><th scope="col"><i class="dot orange"></i>Vorst.</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Position x <small>mm</small></th><td id="pi-x"></td><td id="open-x"></td></tr>
+            <tr class="offset"><th scope="row">Versatz y <small>mm</small></th><td id="pi-y"></td><td id="open-y"></td></tr>
+            <tr><th scope="row">Gierwinkel <small>rad</small></th><td id="pi-yaw"></td><td id="open-yaw"></td></tr>
+            <tr><th scope="row">Tempo <small>m/s</small></th><td id="pi-v"></td><td id="open-v"></td></tr>
+          </tbody>
+        </table>
+        <div class="motor">
+          <div class="row"><h4>Motor-PWM rechts</h4><span class="pwm"><i class="dot blue"></i><b id="pi-pwm"></b><i class="dot orange"></i><b id="open-pwm"></b></span></div>
+          <svg id="chart" role="img" aria-label="PWM rechts in Schritten über vier Sekunden. PI als durchgehende Linie, Vorsteuerung gestrichelt."></svg>
+        </div>
+        <div class="can">
+          <div class="row"><h4>CAN-01</h4><span id="can" class="status"></span></div>
+          <div class="row age"><span>Alter von 0x110</span><span id="age"></span></div>
+          <div class="meter"><div></div></div>
+          <div class="row range"><span>0 ms</span><span>Timeout bei 250 ms</span></div>
+        </div>
+      </aside>
+    </div>
+    <section class="note">
+      <svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>
+      <div><h3 id="note-title"></h3><p id="explain"></p></div>
+      <button class="outline" id="jump"></button>
+    </section>
+    <footer><span>REG-01 · Simulierte Fahrt · 20-ms-Schritte</span><span id="engine">C17 + C++17 · Three.js</span></footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="row">
+      <h2 id="guide-title">Fahrversuch REG-01</h2>
+      <button id="close" aria-label="Schließen" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <p>Beide Antriebe sollen mit 0,13134 m/s geradeaus fahren. Die PI-Regler vergleichen Soll- und Istwert jedes Rads. Die Vorsteuerung verwendet nur die Sollrampe.</p>
+    <h3>Eine Störung untersuchen</h3>
+    <ol>
+      <li>Wähle die Zusatzlast rechts und starte die Fahrt. Die Zeitmarken springen direkt zu den Versuchsphasen.</li>
+      <li>Vergleiche bei 1,40 s die rechte PWM mit und ohne Last. Der Schalter wechselt die Fahrt zum selben Zeitpunkt.</li>
+      <li>Gehe bei 3,20 s einzelne Schritte weiter. Warum ändert sich die Position trotz gesperrtem Antrieb?</li>
+    </ol>
+    <h3>Die Draufsicht lesen</h3>
+    <p>Die Spuren zeigen die Achsmitte im gleichen Maßstab für x und y. Die Fahrzeuge sind verkleinerte Symbole. Negatives y zeigt nach rechts vom Fahrzeug aus, im Bild nach unten. Bei gleicher Lage überdecken sich die Symbole.</p>
+    <p>Mit <strong>Messpunkte</strong> siehst du beide Achsmitten und ihren seitlichen Versatz. Blende über die Legende einzelne Spuren aus. Die Tabelle vergleicht weiterhin beide Fahrten. Vergrößere mit + und verschiebe die Karte durch Ziehen.</p>
+    <p>Der Zeitregler und die PWM-Kurve sind gekoppelt. Klicke oder ziehe in der Kurve, um ein Fenster zu untersuchen. Die PWM gilt jeweils für das nächste Fenster. Das Tempo stammt aus den gerade gezählten Radimpulsen.</p>
+    <h3>Tastatur</h3>
+    <p><kbd>Leertaste</kbd> Start oder Pause · <kbd>←</kbd> <kbd>→</kbd> je 20 ms · <kbd>Pos1</kbd> Start · <kbd>Ende</kbd> Ziel · <kbd>Esc</kbd> Schließen</p>
+    <p class="source">Die Wiedergabe nutzt vorberechnete C/C++-Daten. <a href="amr/README.md">Modell und Daten</a> · <a href="amr/interaktive-simulation.md">Three.js und Blender</a> · <a href="amr/vendor/three.LICENSE.txt">Three.js-Lizenz</a></p>
+  </dialog>
+</body>
+</html>

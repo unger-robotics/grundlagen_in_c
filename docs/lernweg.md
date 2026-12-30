@@ -274,6 +274,8 @@ Vergleiche das Ergebnis mit `make lernen5 FALL=B01`. Entwirf dann ein eigenes Ti
 
 **1. Vorhersagen.** Beide Räder sollen 4 rad/s erreichen, ab 1,2 s steigt die Last rechts. Zeichne zwei Kurven für die rechte Motor-PWM. Eine Steuerung kennt nur die Sollrampe. Die andere bekommt in jedem Fenster die Ticks zurück. Welche Kurve sollte auf die Last reagieren? Wird der AMR am Ende wieder auf der Startachse stehen?
 
+Öffne den [AMR-Fahrsimulator](amr-fahrsimulator.html) lokal. Klicke auf **1,2 s** und gehe mit → einen Schritt weiter. Welches Fenster erfasst erstmals die Last? Schalte bei **1,40 s** die Zusatzlast aus und wieder ein. Vergleiche anschließend bei **2,40 s** mit **Messpunkte** den Versatz beider Achsmitten. Prüfe bei **3,20 s**, ob null PWM und Stillstand zusammenfallen. Die [Bedienung](amr/README.md) erklärt den Bezug zur C-Demo.
+
 ```sh
 make run-regelkreis
 ./bin/drive_loop_demo --no-load

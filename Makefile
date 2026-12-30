@@ -69,6 +69,17 @@ $(DRIVE_OBJECTS): $(BIN)/%.o: src/%.c $(CONTROL_HEADERS) Makefile | $(BIN)
 $(BIN)/drive_loop.o: include/drive_loop.h
 $(BIN)/motor_model.o: include/motor_model.h
 
+# REG-01 · Der Simulator teilt sich den gesamten C-Versuch mit der Konsole.
+$(BIN)/drive_loop_demo: $(BIN)/drive_experiment.o include/drive_experiment.h
+$(BIN)/drive_experiment.o: src/drive_experiment.c include/drive_experiment.h include/drive_loop.h \
+  include/motor_model.h $(CONTROL_HEADERS) Makefile | $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o "$@"
+$(BIN)/can01.o: src/can01.c include/can01.h Makefile | $(BIN)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o "$@"
+$(BIN)/fahrspuren: scripts/fahrspuren.cpp src/odometry.cpp include/odometry.hpp \
+  $(BIN)/drive_experiment.o $(BIN)/can01.o $(BIN)/can_decode.o $(DRIVE_OBJECTS) Makefile | $(BIN)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp %.o,$^) -o "$@"
+
 # Der C++-Build nutzt den gleichen, als C übersetzten Decoder wie die C-Programme.
 $(BIN)/sensor_demo $(BIN)/odometry_demo $(BIN)/test_can_decode $(BIN)/forward_demo \
 $(BIN)/test_forward $(BIN)/test_trajectory $(BIN)/drive_loop_demo \
@@ -104,6 +115,14 @@ regelkreis-csv: $(BIN)/drive_loop_demo
 	@./$< --csv
 regelkreis-diagramm: $(BIN)/drive_loop_demo
 	@./$< --csv | python3 scripts/regelkreis_diagramm.py
+simulator: $(BIN)/fahrspuren
+	@./$< > "$(BIN)/reg01.js" && mv "$(BIN)/reg01.js" docs/amr/reg01.js
+	@echo "Fahrspuren erneuert. Öffne docs/amr-fahrsimulator.html im Browser."
+test-simulator: $(BIN)/fahrspuren
+	@./$< > "$(BIN)/reg01-check.js"
+	@cmp "$(BIN)/reg01-check.js" docs/amr/reg01.js || { \
+	  echo "Abweichende Fahrspuren. Simulation prüfen und mit make simulator erneuern." >&2; exit 1; }
+	@echo "Beide REG-01-Fahrten stimmen mit der C/C++-Simulation überein."
 run-pid: run-pid_demo
 run-pid-d: $(BIN)/pid_demo
 	@./$< --with-d
@@ -256,7 +275,7 @@ erwartet-%: $(BIN)/%
 
 # Programme ohne Sollausgabe und ohne eigenen Test ebenfalls starten.
 REST := $(filter-out $(addprefix $(BIN)/,$(SOLL) test-bibliothek test-speicher class-person-v02) $(C_TESTS) $(CPP_TESTS),$(BINS))
-check: all test vergleich
+check: all test vergleich test-simulator
 	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	  cd "$$tmp"; for prog in $(REST); do "$(CURDIR)/$$prog" </dev/null >/dev/null; done
 	@echo "$(words $(BINS)) Programme erfolgreich gestartet ($(PROFILE))."
@@ -270,7 +289,7 @@ asan:
 	$(MAKE) check SANITIZE=address,undefined
 
 FORMAT_FILES := $(wildcard include/*.h include/*.hpp src/*.c src/*.cpp \
-  src/c/*.c src/cpp/*.cpp tests/*.h tests/*.c tests/*.cpp)
+  src/c/*.c src/cpp/*.cpp tests/*.h tests/*.c tests/*.cpp scripts/fahrspuren.cpp)
 CLANG_TIDY ?= $(or $(shell command -v clang-tidy),$(firstword $(wildcard /opt/homebrew/opt/llvm/bin/clang-tidy /usr/local/opt/llvm/bin/clang-tidy)),clang-tidy)
 
 format-check:
@@ -280,11 +299,11 @@ namen:
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
 	  src/can01.c src/can_decode.c src/ring_buffer.c src/median_filter.c src/liste.c \
 	  src/wheel_pid.c src/wheel_control.c src/c/pid_demo.c \
-	  src/drive_loop.c src/motor_model.c src/c/drive_loop_demo.c \
+	  src/drive_loop.c src/motor_model.c src/drive_experiment.c src/c/drive_loop_demo.c \
 	  src/diff_drive.c src/c/kinematics_demo.c src/c/forward_demo.c \
 	  src/c/can01_demo.c src/c/sensor_demo.c tests/test_*.c -- -std=c17 $(CPPFLAGS)
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
-	  src/odometry.cpp src/cpp/odometry_demo.cpp tests/test_odometry.cpp tests/test_motion.cpp \
+	  src/odometry.cpp scripts/fahrspuren.cpp src/cpp/odometry_demo.cpp tests/test_odometry.cpp tests/test_motion.cpp \
 	  tests/test_trajectory.cpp tests/test_drive_path.cpp -- -std=c++17 $(CPPFLAGS)
 
 doku:
@@ -307,4 +326,5 @@ clean:
 .PHONY: lernen4 $(TESTS4) run-kinematik
 .PHONY: lernen5 $(TESTS5) run-vorwaertskinematik
 .PHONY: lernen6 $(TESTS6) run-regelkreis regelkreis-csv regelkreis-diagramm
+.PHONY: simulator test-simulator
 .PHONY: format-check namen doku pdf lernuebersicht konventionen

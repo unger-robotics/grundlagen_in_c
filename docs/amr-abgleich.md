@@ -92,7 +92,7 @@ Im Fahrknoten 4.3.0 berechnet `controlTask` in `drive_node/src/main.cpp` die Win
 
 ## Wie ist der geschlossene Regelkreis aufgebaut?
 
-**REG-01** verbindet die beiden Radregler über die [Kinematik des Differentialantriebs](../images/regelkreis-signalfluss.svg). Der [Regelschritt](../include/drive_loop.h) akzeptiert eine externe Freigabe und vollständige gerichtete Zählerdifferenzen. Die [Demo](../src/c/drive_loop_demo.c) erzeugt diese Eingaben lokal.
+**REG-01** verbindet die beiden Radregler über die [Kinematik des Differentialantriebs](../images/regelkreis-signalfluss.svg). Der [Regelschritt](../include/drive_loop.h) akzeptiert eine externe Freigabe und vollständige gerichtete Zählerdifferenzen. Der [C-Versuch](../src/drive_experiment.c) erzeugt diese Eingaben für die [Konsole](../src/c/drive_loop_demo.c) und den [Fahrsimulator](amr-fahrsimulator.html).
 
 | Teil des Regelkreises | Fahrknoten 4.3.0 | Umsetzung im Lernprojekt |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Im Fahrknoten 4.3.0 berechnet `controlTask` in `drive_node/src/main.cpp` die Win
 | Motoren | Die Endstufe setzt die PWM an den realen Motoren um. | [Motormodell](../src/motor_model.c) aus PID-01 mit Trägheit, Resten bei der Tickrundung und zuschaltbarer Last rechts |
 | Fahrzeugbewegung | `shared.ov` und `shared.ow` aus Rohwerten | KIN-02 aus Rohwerten und zusätzlich aus geglätteten Werten zur Anzeige. Die PI-Regler vergleichen Soll und Ist je Rad. |
 
-**Zeit und Datenquelle.** Der [Versuch](../src/c/drive_loop_demo.c) beginnt mit einem 50 ms alten simulierten Rahmen für 0,5 m. Weitere Rahmen treffen ab 50 ms alle 100 ms bis einschließlich 2 950 ms ein. Im Abstand von 10 ms wird die Freigabe geprüft. Bei 3 200 ms erreicht das Alter 250 ms. Die Sperre fällt in diesem Szenario genau auf den Reglertakt. Die C17-Schnittstelle setzt die Freigabe bei jedem Aufruf um. Die Demo bildet weder die asynchrone Sicherheitslogik noch eine Freigabe für reale Fahrten ab.
+**Zeit und Datenquelle.** Der [Versuch](../src/drive_experiment.c) beginnt mit einem 50 ms alten simulierten Rahmen für 0,5 m. Weitere Rahmen treffen ab 50 ms alle 100 ms bis einschließlich 2 950 ms ein. Im Abstand von 10 ms wird die Freigabe geprüft. Bei 3 200 ms erreicht das Alter 250 ms. Die Sperre fällt in diesem Szenario genau auf den Reglertakt. Die C17-Schnittstelle setzt die Freigabe bei jedem Aufruf um. Die Demo bildet weder die asynchrone Sicherheitslogik noch eine Freigabe für reale Fahrten ab.
 
 **Vergleich ohne Rückführung.** Eine zweite Instanz desselben Modells folgt derselben Geradeausrampe. Die Vorsteuerung normiert die Rampe mit der unbelasteten Modelldrehzahl von 10 rad/s. Die beiden Antriebe starten bei null. Alle 20 ms übernimmt das Modell die Motor-PWM aus dem vorigen Schritt. Im Lastfenster von 1,2 bis 2,4 s sinkt die rechte Modelldrehzahl bei voller PWM auf 6 rad/s. Der Vergleich beschreibt einen simulierten Lastwechsel. Es gab keine neue Messfahrt oder Veränderung der Firmware.
 
