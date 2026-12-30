@@ -44,6 +44,15 @@ Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis ent
 
 `make run-vorwaertskinematik` zeigt beide Signalquellen. Vergleiche `make lernen5 FALL=F16` und `make lernen5 FALL=F20` für die Kalibrierung und den Messfilter. `make test-bahn` prüft die Lage aus Drehzahlen und Ticks.
 
+## Den Regelkreis schließen
+
+1. Initialisiere MotorModel und DriveLoop mit `{0}`. Behalte beide Zustände. In der Simulation schließt motor_model_step() ein 20-ms-Fenster mit den bisherigen Motorwerten ab. Prüfe den Rückgabewert vor dem Lesen der Ticks. Bei einem Modellfehler bleibt der letzte Zustand erhalten.
+2. Fülle DriveLoopInput mit Fahrwunsch, äußerer Freigabe und den beiden neuen Tickzuwächsen. Übergib die Dauer in Sekunden. Nur bei einem vollständigen Fenster ist `has_ticks` wahr. Für das Motormodell gilt 0,020 s, für eigene Messungen sind 0,001 bis 0,1 s zulässig.
+3. drive_loop_step() verbindet diff_drive_amr_targets(), wheel_control_step() und diff_drive_amr_velocity(). Nutze `wheels.left.pwm.motor_counts` und `wheels.right.pwm.motor_counts` für das nächste Fenster. Eine Sperre ergibt `true` mit PWM null bei fortlaufender Messung. Bei `false` wird der vorhandene Regelzustand gelöscht.
+4. `reference` beschreibt den wirksamen Wunsch vor der Rampe. `measured` und `filtered` beschreiben die Bewegung aus ungefilterten bzw. geglätteten Drehzahlen. Die Regler führen das geglättete Radpaar zurück. Übergib zur Lagefortschreibung die Tickdifferenzen einmal pro Fenster an odometry::integrate_ticks().
+
+`make run-regelkreis` vergleicht Regelung und Vorsteuerung. `make lernen6 FALL=L03` prüft die zeitliche Reihenfolge und `make lernen6 FALL=S02` die Querabweichung.
+
 ## Rechnen und Speicher verwalten
 
 `make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

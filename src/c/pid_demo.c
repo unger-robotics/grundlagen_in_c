@@ -1,29 +1,9 @@
-// ju -- 29-Dez-26 -- pid_demo.c
+// ju -- 30-Dez-26 -- pid_demo.c
 #include "diff_drive.h"
-#include "drive_calibration.h"
+#include "motor_model.h"
 #include "wheel_control.h"
 #include <stdio.h>
 #include <string.h>
-
-// Synthetischer Motor erster Ordnung. Die Zahlen sind Übungswerte, keine Kennlinie des JGA25-370.
-typedef struct {
-  double speed_radps;
-  double residual_ticks;
-} ModelWheel;
-
-static int32_t advance(ModelWheel *wheel, int16_t motor_counts, double full_speed_radps,
-                       double ticks_per_rev) {
-  const double elapsed_s = WHEEL_CONTROL_PERIOD_MS / 1000.0;
-  const double time_constant_s = 0.2;
-  const double steady_radps = full_speed_radps * motor_counts / 255.0;
-  wheel->speed_radps += (steady_radps - wheel->speed_radps) * elapsed_s / time_constant_s;
-
-  // Bruchteile bis zum nächsten Fenster mitnehmen. Sonst verschwinden kleine Bewegungen.
-  wheel->residual_ticks += wheel->speed_radps * elapsed_s * ticks_per_rev / 6.283185307179586;
-  const int32_t ticks = (int32_t)(wheel->residual_ticks + (wheel->residual_ticks < 0 ? -0.5 : 0.5));
-  wheel->residual_ticks -= ticks;
-  return ticks;
-}
 
 int main(int argc, char **argv) {
   const bool csv = argc == 2 && strcmp(argv[1], "--csv") == 0;
@@ -37,7 +17,7 @@ int main(int argc, char **argv) {
   WheelTargets targets;
   if (!diff_drive_amr_targets(command, &targets))
     return 1;
-  ModelWheel left = {0}, right = {0};
+  MotorModel model = {0};
   WheelControl drive = {0};
   WheelPidGains gains = wheel_pid_amr_gains();
   if (with_d)
@@ -57,14 +37,16 @@ int main(int argc, char **argv) {
     // Das vergangene Fenster gehört zur vorigen PWM. Last rechts von 1,2 bis 2,4 Sekunden.
     const bool loaded = time_ms > 1200 && time_ms <= 2400;
     const bool enabled = time_ms < 3200;
+    if (!motor_model_step(&model, drive.left.pwm.motor_counts, drive.right.pwm.motor_counts,
+                          loaded))
+      return 1;
     const WheelControlInput input = {
         .enabled = enabled,
         .has_ticks = true,
         .left_target_radps = enabled ? targets.left_target_radps : 0.0F,
         .right_target_radps = enabled ? targets.right_target_radps : 0.0F,
-        .left_ticks = advance(&left, drive.left.pwm.motor_counts, 10.0, AMR_LEFT_TICKS_PER_REV),
-        .right_ticks = advance(&right, drive.right.pwm.motor_counts, loaded ? 6.0 : 10.0,
-                               AMR_RIGHT_TICKS_PER_REV),
+        .left_ticks = model.left.ticks,
+        .right_ticks = model.right.ticks,
         .elapsed_s = WHEEL_CONTROL_PERIOD_MS / 1000.0F};
     if (!wheel_control_step(&drive, gains, input)) {
       fprintf(stderr, "Ungültiger Regelschritt bei %d ms\n", time_ms);

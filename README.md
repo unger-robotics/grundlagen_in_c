@@ -1,10 +1,11 @@
 # Grundlagen in C und C++ für Fahrzeugtechnik und Robotik
 
-Hier lernst du Sprachgrundlagen an kleinen Programmen und wendest sie auf vorbereitete Sensordaten an. Die erste Fachaufgabe **CAN-01** entscheidet in C17, ob ein simulierter Antrieb den angeforderten Sollwert übernehmen darf. In der zweiten Übung dekodierst du zwei CAN-Nachrichten des AMR, filterst Abstände und berechnest die Lage aus Raddrehzahlen oder Encoderimpulsen. In der dritten Übung regelst du beide Raddrehzahlen des AMR in C17. In der vierten leitest du die Radziele aus Längsgeschwindigkeit und Gierrate ab. In der fünften berechnest du aus den Raddrehzahlen, wie sich der AMR bewegt. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
+Du lernst C und C++ an kleinen Programmen für einen autonomen mobilen Roboter (AMR). In sechs Übungen führt der Weg von der CAN-Freigabe über Sensordaten, Odometrie und Radregelung bis zur inversen Kinematik, Vorwärtskinematik und geschlossenen Regelung des Differentialantriebs. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
 
 | Was möchtest du tun? | Einstieg |
 | --- | --- |
 | Den ersten Test starten und seine Ausgabe verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und einem Lastversuch |
+| Den Antrieb bei einseitiger Last regeln | [REG-01](#sechste-iteration--geschlossener-regelkreis) · `make run-regelkreis` · `make lernen6` |
 | Aus Drehzahlen oder Ticks die Bewegung bestimmen | [KIN-02](#fünfte-iteration--vorwärtskinematik) · `make run-vorwaertskinematik` · `make lernen5` |
 | Einen Fahrwunsch in Radziele umrechnen | [KIN-01](#vierte-iteration--inverse-kinematik) · `make run-kinematik` · `make lernen4` |
 | Die Raddrehzahl regeln | [PID-01](#dritte-iteration--raddrehzahlen-regeln) · `make run-pid` · `make lernen3` |
@@ -179,7 +180,37 @@ $$
 
 **Gegenprobe.** Die [20 C-Fälle](tests/test_forward.c) prüfen unter anderem das Vorzeichen, die Umkehrung durch KIN-01 und den Einfluss des Messfilters. Für die Lage braucht man zusätzlich Zeit. [B01 und B02](tests/test_trajectory.cpp) vergleichen den berechneten Kreisbogen mit der C++17-Odometrie. Der [Lernweg](docs/lernweg.md) führt die Rechnung für 80 ms vor.
 
-**Optionaler Firmwarevergleich.** `make amr-abgleich` prüft [Kinematik](tests/kinematics_reference.cpp), [Regler und PWM](tests/pid_reference.cpp) anhand der lokalen C++-Header und der Geschwindigkeitsformeln aus `controlTask` des AMR. Der Standardpfad ist `../../projekts/amr-fahrzeuglabor/amr-autonomy-lab`. Für einen anderen Ort gib `AMR_PROJEKT="/Pfad/zu/amr-autonomy-lab"` an. Der normale Build und alle 122 Fachtests laufen ohne Firmware.
+## Sechste Iteration · Geschlossener Regelkreis
+
+**REG-01** verbindet den Fahrwunsch mit zwei Radreglern und einem simulierten Differentialantrieb. Der AMR soll mit **0,13134 m/s geradeaus** fahren. Was geschieht, wenn das rechte Rad stärker belastet wird? Die [C17-Demo](src/c/drive_loop_demo.c) lässt zwei identische Antriebsmodelle mit derselben Sollrampe fahren.
+
+```sh
+make run-regelkreis
+./bin/drive_loop_demo --no-load
+make lernen6 FALL=L03
+make lernen6 FALL=S02
+make -s regelkreis-csv > bin/regelkreis.csv
+```
+
+![Gierwinkel und rechte Motor-PWM über vier Sekunden. Bei Last rechts erhöht die Regelung die PWM und verringert die Rechtsdrehung.](images/regelkreis-vergleich.svg)
+
+**Blau · Rückführung.** Im [Regelkreis](images/regelkreis-signalfluss.svg) macht KIN-01 aus dem Fahrwunsch zwei Radziele von je 4 rad/s. Die beiden PI-Regler aus PID-01 vergleichen ihre Rampen mit den gefilterten Encoderdrehzahlen. Die neue Motor-PWM wirkt im **nächsten** 20-ms-Fenster. KIN-02 ermittelt aus den rohen Drehzahlen die Bewegung der Achsmitte.
+
+**Orange · Vorsteuerung.** Beide Motorwerte folgen nur der Rampe. Für 4 rad/s bei unbelasteten 10 rad/s ergeben sich 102 von 255 PWM-Schritten. Während der Last von 1,2 bis 2,4 s bleiben diese Werte konstant. Die Simulation setzt die erreichbare Drehzahl rechts bei voller PWM auf 6 rad/s herab.
+
+| Beobachtung im Lastversuch | Radregelung | Vorsteuerung |
+| --- | ---: | ---: |
+| Motor-PWM rechts nach 1,4 s | 135 | 102 |
+| Gierwinkel nach 2,4 s | −0,0799 rad | −0,3015 rad |
+| Seitlicher Versatz nach 4,0 s | 13,6 mm rechts | 58,4 mm rechts |
+
+**Warum bleibt eine Abweichung?** Die Regelung korrigiert die Raddrehzahlen. Der seitliche Versatz geht nicht als Regelgröße ein. [S02](tests/test_drive_path.cpp) berechnet die Lage aus den simulierten Tickzuwächsen. Ohne Zusatzlast bleibt der Betrag des Gierwinkels in beiden Fahrten unter 0,005 rad.
+
+**Stopp bei 3,2 s.** Das letzte simulierte Abstandstelegramm `0x110` traf bei 2,95 s ein. CAN-01 sperrt nach 250 ms. Die Motor-PWM fällt auf beiden Seiten sofort auf null. Die gefilterte Längsgeschwindigkeit beträgt noch 0,1180 m/s. In der Spalte `v EMA` siehst du die Wirkung von Trägheit und Messfilter.
+
+Der [Regelkreis](include/drive_loop.h) akzeptiert auch Kurven, Rückwärtsfahrt und Drehung auf der Stelle. Die [20 C-Fälle](tests/test_drive_loop.c) prüfen unter anderem einseitige Störungen, Messfehler und Wiederanlauf. Die [beiden Fahrversuche](tests/test_drive_path.cpp) prüfen die Bahn. [Lernweg](docs/lernweg.md) und [AMR-Abgleich](docs/amr-abgleich.md) erklären die Modellannahmen. Die Versuche verwenden weder Fahrzeughardware noch eine reale Fahrfreigabe.
+
+**Optionaler Firmwarevergleich.** `make amr-abgleich` prüft [Kinematik](tests/kinematics_reference.cpp), [Regler und PWM](tests/pid_reference.cpp) sowie [600 Regelschritte](tests/loop_reference.cpp) anhand der lokalen C++-Header und der Geschwindigkeitsformeln aus `controlTask` des AMR. Der Standardpfad ist `../../projekts/amr-fahrzeuglabor/amr-autonomy-lab`. Für einen anderen Ort gib `AMR_PROJEKT="/Pfad/zu/amr-autonomy-lab"` an. Der normale Build und alle 144 Fachtests laufen ohne Firmware.
 
 ## Bauen und prüfen
 
@@ -195,10 +226,15 @@ $$
 | `make lernen5` | F01–F20 und B01–B02 ausführen, wahlweise einzeln mit `FALL=F16` |
 | `make test-vorwaertskinematik` | 20 C17-Fälle zu Radpaaren, Telegrammen und Tickzuwächsen prüfen |
 | `make test-bahn` | Zwei Bahnvergleiche mit der C++17-Odometrie prüfen |
+| `make lernen6` | L01–L20 und S01–S02, wahlweise einzeln mit `FALL=L20` |
+| `make test-regelkreis` | Die 20 C17-Fälle zur geschlossenen Rückführung prüfen |
+| `make test-fahrversuch` | Die beiden C++17-Fahrversuche mit der Odometrie prüfen |
+| `make -s regelkreis-csv` | 200 Schritte mit Ticks, Drehzahlen, PWM und Gierwinkeln als CSV ausgeben |
+| `make regelkreis-diagramm` | [Gierwinkel und Motor-PWM](images/regelkreis-vergleich.svg) mit Python 3 neu zeichnen |
 | `make -s pid-csv` | 200 Schritte mit Drehzahlen und Stellgrößen als CSV auf der Standardausgabe ausgeben |
 | `make pid-diagramm` | [SVG](images/pid-regelverlauf.svg) mit Python 3 aus der Simulation neu erzeugen |
-| `make vergleich` | 32 Programmausgaben byteweise mit [Soll-Dateien](tests/erwartet/) vergleichen |
-| **`make check`** | Alle 47 Programme bauen und ausführen, Tests und Vergleiche einschließen |
+| `make vergleich` | 33 Programmausgaben byteweise mit [Soll-Dateien](tests/erwartet/) vergleichen |
+| **`make check`** | Alle 50 Programme bauen und ausführen, Tests und Vergleiche einschließen |
 | `make matrix` | Vollständige Läufe für C17/C++17, C23/C++20 und C23/C++23 |
 | `make asan` | Alle Programme mit AddressSanitizer und UndefinedBehaviorSanitizer prüfen |
 | `make konventionen` | Format, ausgewählte Namen und öffentliche Header prüfen |
@@ -243,9 +279,10 @@ grundlagen_in_c/
 ├── include/                Öffentliche Schnittstellen mit Doxygen-Verträgen
 ├── scripts/
 │   ├── handbuecher.sh      Beide Handbücher bauen und prüfen
-│   └── pid_diagramm.py     Simulierte Drehzahl und PWM zeichnen
+│   ├── pid_diagramm.py     Simulierte Drehzahl und PWM zeichnen
+│   └── regelkreis_diagramm.py  Regelung und Vorsteuerung vergleichen
 ├── src/
-│   ├── c/                  29 C-Programme mit main
+│   ├── c/                  30 C-Programme mit main
 │   ├── cpp/                8 C++-Programme mit main
 │   ├── can01.c             Freigabe aus vorbereiteten Eingaben
 │   ├── can_decode.c        Abstand und Raddrehzahlen aus CAN-Nutzdaten
@@ -253,18 +290,21 @@ grundlagen_in_c/
 │   ├── median_filter.c     Median aus fünf Messwerten
 │   ├── odometry.cpp        Lage der Achsmitte im Startkoordinatensystem
 │   ├── diff_drive.c        Vorwärtskinematik, inverse Kinematik und Tickumrechnung
+│   ├── drive_loop.c        Freigabe, Kinematik, Radregler und Messwerte
+│   ├── motor_model.c       Motorträgheit und Encoder für PID-01 und REG-01
 │   ├── wheel_pid.c         PID-Kern für ein Rad
 │   ├── wheel_control.c     Beide Regelkreise und PWM-Ausgabe
 │   ├── funktionen.c        Ganzzahlrechnung und Bereichsprüfungen
 │   └── liste.c             Gemeinsame Listenfunktionen
 ├── tests/
-│   ├── test_*.c            CAN-01, Dekodierung, Ringpuffer, Median, PID und Kinematik
+│   ├── test_*.c            CAN-01, Dekodierung, Ringpuffer, Median, PID, Kinematik und Regelkreis
 │   ├── test_odometry.cpp   Bewegungsmodell und Radtelegramm
 │   ├── test_motion.cpp     Kinematik und Odometrie im Zusammenspiel
 │   ├── test_trajectory.cpp Vorwärtskinematik und Bahn der Achsmitte
+│   ├── test_drive_path.cpp Fahrversuche mit geregelten Rädern
 │   ├── *_reference.cpp     Optionale Vergleiche mit dem lokalen AMR-Fahrknoten
 │   ├── cases.h             Fallauswahl ab der zweiten Iteration
-│   ├── test_*_cli.sh       Eingaben und Fehlerstatus beider Kinematikdemos
+│   ├── test_*_cli.sh       Eingaben und Fehlerstatus der Kinematik- und Regelkreisdemos
 │   ├── test_datei.sh       Inhalt und blockierte Schreibziele
 │   ├── erwartet/           Sollausgaben
 │   └── konventionen/       Regeln für clang-tidy und Doxygen
@@ -285,7 +325,7 @@ Das [Makefile](Makefile) erkennt Programmdateien direkt in `src/c/` und `src/cpp
 
 ## Vier Konventionen
 
-1. Der [Lernplan zu Software und Standards](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) legt die Anforderungen und Sollwerte aller fünf Iterationen fest.
+1. Der [Lernplan zu Software und Standards](docs/konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md) legt die Anforderungen und Sollwerte aller sechs Iterationen fest.
 2. [Namenskonventionen](docs/konventionen/namenskonventionen_fahrzeugtechnik_robotik.md) erklären Modulpräfixe, Einheiten und Vorzeichen.
 3. [Kommentarregeln](docs/konventionen/kommentar_konventionen_fahrzeugtechnik_robotik.md) beschreiben Verträge und Fehlerreaktionen.
 4. Die [Anleitung zu lokalen Tests und Git](docs/konventionen/Python-C-Cpp-lokal-testen-mit-Git.md) führt durch die Prüfungen im Projekt.
@@ -322,6 +362,7 @@ Jedes der folgenden Programme hat eine eigene `main`. Starte es mit `make run-<n
 | `sensor_demo.c` | Rohwert und Median im direkten Vergleich |
 | `kinematics_demo.c` | Zehn Manöver oder ein eigener Fahrwunsch mit zwei Radzielen |
 | `forward_demo.c` | Aus Radpaaren, CAN-Beispieldaten und Ticks die Fahrzeugbewegung bestimmen |
+| `drive_loop_demo.c` | Regelkreis, Vorsteuerung, einseitige Last und CAN-01-Sperre |
 | `pid_demo.c` | Rückkopplung mit zwei simulierten Antrieben, Lastwechsel und Stopp |
 
 ### C++ (`src/cpp/`)

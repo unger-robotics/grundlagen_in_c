@@ -12,6 +12,7 @@
 - [PID-01](include/wheel_pid.h) und die [Radregelung](include/wheel_control.h) bilden den 20-ms-Takt des AMR mit lokalen Encoderzuwächsen ab. Die [gemeinsame Kalibrierung](include/drive_calibration.h) gilt auch für die Odometrie. Bei Änderungen an der Simulation die [Sollausgabe](tests/erwartet/pid_demo.txt) unabhängig prüfen und mit `make pid-diagramm` die Abbildung aus den CSV-Werten regenerieren. Die AMR-Vorgabe bleibt PI, der aktive D-Anteil ist ein Vergleichsversuch mit `make run-pid-d`. `make amr-abgleich` setzt die lokale AMR-Arbeitskopie voraus.
 - [KIN-01](include/diff_drive.h) übersetzt Längsgeschwindigkeit und Gierrate in zwei Radziele. Die AMR-Variante prüft den Stopp vor dem Motorlimit. Die [C-Fälle](tests/test_kinematics.c) decken auch die Übergabe an PID-01 ab. Die [C++-Gegenprobe](tests/test_motion.cpp) bindet `diff_drive.o` ein und vergleicht die ideale Bewegung mit der Odometrie. Bei Änderungen an der Geometrie die [zehn Manöver](tests/erwartet/kinematics_demo.txt), den [Lastversuch](tests/erwartet/pid_demo.txt) und die [Skizze](images/kinematik-differentialantrieb.svg) prüfen.
 - [KIN-02](include/diff_drive.h) übersetzt gemessene Drehzahlen in Längsgeschwindigkeit und Gierrate. Der Tickpfad ist mit PID-01 geteilt. Bei `0x210` den Decoderstatus prüfen und direkt mit dem gefilterten Paar rechnen. Die [C-Fälle](tests/test_forward.c) und die [Bahnvergleiche](tests/test_trajectory.cpp) prüfen beide Quellen. Bei Änderungen auch [Sollausgabe](tests/erwartet/forward_demo.txt), [Skizze](images/vorwaertskinematik.svg) und [Eingabetest](tests/test_forward_cli.sh) abgleichen.
+- [REG-01](include/drive_loop.h) berechnet die Ansteuerung für das nächste Fenster aus Fahrwunsch und lokalen Ticks. [Motormodell](src/motor_model.c) und Regelzustand getrennt halten. Die PID-Demo teilt sich das Modell mit dem [Fahrversuch](src/c/drive_loop_demo.c). Nach Änderungen beide Sollausgaben, den Versuch ohne Zusatzlast und die [Bahn](tests/test_drive_path.cpp) gegenprüfen. `make regelkreis-diagramm` zeichnet den Vergleich aus dem CSV neu.
 
 ## Prüfungen
 
@@ -30,6 +31,9 @@ make vergleich-kinematics_demo
 make lernen5
 make run-vorwaertskinematik
 make vergleich-forward_demo
+make lernen6
+make run-regelkreis
+make vergleich-drive_loop_demo
 make check
 make konventionen
 make matrix

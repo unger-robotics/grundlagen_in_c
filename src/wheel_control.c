@@ -21,6 +21,7 @@ static bool observe_wheel(WheelLoop *wheel, float raw_radps, float target_radps,
       !isfinite(wheel->measured_radps) || !isfinite(wheel->setpoint_radps))
     return false;
 
+  wheel->raw_radps = raw_radps;
   // Die EMA dämpft die Quantisierung der kurzen Zählfenster.
   wheel->measured_radps = 0.3F * raw_radps + 0.7F * wheel->measured_radps;
   const float max_change_radps = 5.0F * elapsed_s;

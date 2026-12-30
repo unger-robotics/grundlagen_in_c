@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 445" role="img" aria-labelledby="title description">
+  <title id="title">REG-01 · Rückführung der beiden Raddrehzahlen</title>
+  <desc id="description">Aus dem Fahrwunsch entstehen über die inverse Kinematik zwei Radziele. Die PI-Regler vergleichen Sollrampe und geglättete Drehzahlen. Ihre Motor-PWM treibt das Modell im nächsten Fenster an. Die Encoder liefern rohe Drehzahlen an den Messfilter und an die Vorwärtskinematik.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#28536d"/>
+    </marker>
+    <marker id="green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#007256"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="445" rx="18" fill="#f3f7fa"/>
+  <g stroke-width="2.5" stroke="#7993a6" fill="#fff">
+    <rect x="28" y="58" width="246" height="98" rx="12"/>
+    <rect x="398" y="58" width="282" height="98" rx="12" fill="#e0f0fb" stroke="#006c9d"/>
+    <rect x="824" y="58" width="268" height="98" rx="12" fill="#fff0e4" stroke="#b54814"/>
+    <rect x="824" y="254" width="268" height="98" rx="12"/>
+    <rect x="398" y="254" width="282" height="98" rx="12" fill="#ddf3eb" stroke="#007256"/>
+    <rect x="28" y="254" width="246" height="98" rx="12"/>
+  </g>
+  <g fill="none" stroke="#28536d" stroke-width="3.5" marker-end="url(#arrow)">
+    <path d="M275 107H391"/>
+    <path d="M681 107H817"/>
+    <path d="M958 158V248"/>
+    <path d="M823 303H687"/>
+    <path d="M752 303V408H151V359"/>
+  </g>
+  <circle cx="752" cy="303" r="6" fill="#28536d"/>
+  <path d="M539 253V163" stroke="#007256" stroke-width="4" marker-end="url(#green)"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#1a3043" font-size="21" text-anchor="middle">
+    <g font-weight="bold" font-size="24">
+      <text x="151" y="99">KIN-01</text>
+      <text x="539" y="99">Zwei PI-Regler</text>
+      <text x="958" y="99">Motormodell</text>
+      <text x="958" y="295">Encoder</text>
+      <text x="539" y="295">Messfilter</text>
+      <text x="151" y="295">KIN-02</text>
+    </g>
+    <text x="151" y="32">Fahrwunsch und Limit</text>
+    <text x="539" y="32" fill="#006c9d">Je ein Regelkreis pro Rad</text>
+    <text x="958" y="32" fill="#a33b08">Last am rechten Rad</text>
+    <text x="151" y="132">Radziele mit Freigabe</text>
+    <text x="539" y="132">Rampe minus Istwert</text>
+    <text x="958" y="132">Nächstes Fenster</text>
+    <text x="958" y="328">Ticks in rad/s umrechnen</text>
+    <text x="539" y="328">30 % neu, 70 % alt</text>
+    <text x="151" y="328">Istwerte v und Ω</text>
+    <text x="336" y="93">rad/s</text>
+    <text x="752" y="93">PWM</text>
+    <text x="979" y="212" text-anchor="start">20 ms</text>
+    <text x="752" y="285">rad/s</text>
+    <text x="560" y="212" text-anchor="start" fill="#007256" font-weight="bold">Rückführung</text>
+    <text x="451" y="395">Ungefilterte Drehzahlen für die Auswertung</text>
+  </g>
+</svg>

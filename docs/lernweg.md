@@ -2,7 +2,7 @@
 
 [Startseite](../README.md) · [Anwenderdokumentation](anwenderdoku.md) · [Entwicklerdokumentation](entwicklerdoku.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
 
-**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenproben in den Abschnitten 9 und 10 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und die Bewegung nachrechnen.
+**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenproben in den Abschnitten 9 bis 11 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und erklären, wie das gemessene Radpaar die nächste Motor-PWM beeinflusst.
 
 ## 1. Was kommt überhaupt an?
 
@@ -268,9 +268,68 @@ Wenn du die Tickzahlen beibehältst und die Messzeit verdoppelst, halbieren sich
 
 Vergleiche das Ergebnis mit `make lernen5 FALL=B01`. Entwirf dann ein eigenes Tickpaar für [B02](../tests/test_trajectory.cpp) und prüfe mit der Demo, ob sich bei geänderter Zeit die gleiche Lage ergibt. Multipliziere dazu die Geschwindigkeiten mit der jeweiligen Dauer und verwende die Bogenrechnung aus Abschnitt 7.
 
-## 11. Ergebnisse prüfen und weiterlernen
+## 11. Den Regelkreis schließen
 
-Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. `make lernen4` und `make lernen5` ergänzen je 20 C-Fälle und zwei Gegenproben zur inversen Kinematik und zur Vorwärtskinematik. Führe anschließend `make check` für alle fünf Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
+**1. Vorhersagen.** Beide Räder sollen 4 rad/s erreichen, ab 1,2 s steigt die Last rechts. Zeichne zwei Kurven für die rechte Motor-PWM. Eine Steuerung kennt nur die Sollrampe. Die andere bekommt in jedem Fenster die Ticks zurück. Welche Kurve sollte auf die Last reagieren? Wird der AMR am Ende wieder auf der Startachse stehen?
+
+```sh
+make run-regelkreis
+./bin/drive_loop_demo --no-load
+make lernen6 FALL=L03
+make lernen6 FALL=L20
+```
+
+![Geradeausfahrt mit PI-Regelung und Vorsteuerung. Die Last am rechten Rad verändert den Gierwinkel.](../images/regelkreis-vergleich.svg)
+
+**2. Den ersten Tick nachrechnen.** Der [Regelkreis](../src/drive_loop.c) fragt erst das vergangene Fenster ab. Die [Motoren](../src/motor_model.c) starten aus der Ruhe. Bei 20 ms beträgt die Stellgröße 0,0402. Sie liegt unter der Totzone. Erst bei 40 ms bewirken 0,0806 am Reglerausgang durch die Anlaufschwelle 35 PWM-Schritte.
+
+Für die synthetische Motordrehzahl $\omega$ mit Zeitkonstante $\tau = 0{,}2$ s, Motorschritten $p$ und Drehzahl bei voller PWM $\omega_{\max}$ rechnet die Simulation pro Fenster
+
+$$
+\omega_{k+1} = \omega_k + \frac{\Delta t}{\tau}\left(\omega_{\max}\frac{p_k}{255} - \omega_k\right).
+$$
+
+| Zeitpunkt | Vorige PWM links | Modelldrehzahl links in rad/s | Ticks links im Fenster | Neue PWM links |
+| --- | ---: | ---: | ---: | ---: |
+| 20 ms | 0 | 0 | 0 | 0 |
+| 40 ms | 0 | 0 | 0 | 35 |
+| 60 ms | 35 | 0,137255 | 0 | 35 |
+| 80 ms | 35 | 0,260784 | 1 | 35 |
+
+Für das Fenster bis 60 ms ergeben sich links $0{,}137255 \cdot 0{,}020 \cdot 748{,}6/(2\pi) \approx 0{,}327$ Ticks. Der Rest bleibt erhalten. Im nächsten Fenster kommen etwa 0,621 Ticks hinzu. Die Summe wird auf einen Tick gerundet. Der negative Rest geht ins nächste Fenster ein. Lösche gedanklich den Rest nach jedem Schritt. Was passiert dann bei einer konstanten Bewegung von nur 0,1 Tick je Fenster? [L16](../tests/test_drive_loop.c) prüft genau dieses Rundungsproblem.
+
+**3. Die Rückführung finden.** Folge dem grünen Pfeil. In welches Fenster fällt die Wirkung der neuen PWM?
+
+![Zwei Radregelkreise. Die gefilterten Drehzahlen gehen zurück an die PI-Regler, die ungefilterten an KIN-02 zur Auswertung.](../images/regelkreis-signalfluss.svg)
+
+Ein Tick links entspricht bei 20 ms rund 0,41966 rad/s. Bei der ersten von null verschiedenen Messung übernimmt der Filter 30 %, also rund 0,12590 rad/s. Die Rampe steht bei 0,4 rad/s. Der linke Regler verarbeitet den Fehler $0{,}4-0{,}12590=0{,}27410$ rad/s. KIN-02 ermittelt aus dem ungefilterten Radpaar gleichzeitig 0,013793 m/s. Die Berechnung verwendet jedes Fenster genau einmal. Das bereits geglättete Telegramm `0x210` wäre für diesen schnellen Kreis die falsche Quelle.
+
+**4. Die Last variieren.** Erzeuge die zwei Reihen. Vergleiche bei 1 400 ms jeweils die Spalten `right_radps`, `right_pwm` und `open_pwm`.
+
+```sh
+make -s regelkreis-csv > bin/mit-last.csv
+./bin/drive_loop_demo --csv --no-load > bin/ohne-last.csv
+make lernen6 FALL=L08
+make lernen6 FALL=S02
+```
+
+Die Vorsteuerung nutzt die Rampe geteilt durch 10 rad/s. Bei 4 rad/s sind das 40 % und damit 102 PWM-Schritte. Unter Last strebt das rechte Rad mit dieser PWM nur noch $6 \cdot 102/255 = 2{,}4$ rad/s an. Der Regler erkennt die Abweichung und erhöht rechts die PWM bei 1 400 ms auf 135. Vergleiche auch die linke Seite. In L08 siehst du, warum ein negativer Reglerausgang bei kleiner Abweichung noch keine negative Motor-PWM ergibt.
+
+**5. Die Bahn kontrollieren.** Summiere bis 2 400 ms die Spalten `left_ticks` und `right_ticks` des geregelten Versuchs. Aus 805 und 752 Ticks ergeben sich wie in Abschnitt 7 zwei Radwege. Die Drehung ab dem Start beträgt
+
+$$
+\psi = \frac{2\pi \cdot 0{,}032835}{0{,}178}
+\left(\frac{752}{747{,}2}-\frac{805}{748{,}6}\right)
+\approx -0{,}079877\,\mathrm{rad}.
+$$
+
+Die Vorsteuerung liefert im Modell 859 und 663 Ticks und damit −0,301538 rad. Der Winkel folgt direkt aus den Summen. Für den Ort ist die Reihenfolge der Schritte wichtig. [S02](../tests/test_drive_path.cpp) integriert deshalb alle 200 Radwegpaare einzeln. Nach vier Sekunden bleibt die Achsmitte mit Regelung 13,6 mm rechts der Startachse, mit Vorsteuerung 58,4 mm. Die beiden Regler erhalten keine Rückmeldung über die seitliche Position.
+
+**6. Die Sperre untersuchen.** Bei 3 180 ms ist das letzte Abstandstelegramm 230 ms alt. Beim nächsten Regelaufruf greift die Grenze von CAN-01. Prüfe, weshalb die Ticks noch von null abweichen. Vergleiche die gültige Sperre in L13 und das ungültige Encoderfenster in L10. Welche Zustände muss der erste Schritt nach der Freigabe wieder aufbauen?
+
+## 12. Ergebnisse prüfen und weiterlernen
+
+Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. `make lernen4` und `make lernen5` ergänzen je 20 C-Fälle und zwei Gegenproben zur inversen Kinematik und zur Vorwärtskinematik. `make lernen6` prüft den Regelkreis in 20 C-Fällen und zwei Fahrversuchen. Führe anschließend `make check` für alle sechs Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
 
 **Vom Versuch zum eigenen Code.** Öffne nach `make doku` die [API-Übersicht](api.md) in der erzeugten Fassung unter `bin/doxygen/html/index.html`. Folge `can_decode_distance()` und `can01_command_pct()` zu den Verträgen. Übersetze dann das C17-Beispiel aus Kapitel 3 der [Entwicklerdokumentation](entwicklerdoku.md). Begründe, warum sich die Ausgabe ändert, obwohl die vier Datenbytes gleich bleiben.
 

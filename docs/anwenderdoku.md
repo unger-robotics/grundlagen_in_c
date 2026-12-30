@@ -202,7 +202,29 @@ Die Übung akzeptiert je Rad bis zu ±50 rad/s und Messfenster von 1 bis 100�
 
 <!-- Seitenumbruch -->
 
-## 8 Fehler finden und Fortschritt festhalten
+## 8 Was bringt die Rückführung?
+
+Der AMR soll geradeaus fahren. Von 1,2 bis 2,4 Sekunden belastet die Simulation das rechte Rad stärker. Sage voraus, auf welche Seite der Roboter abweicht. Starte beide Versuche im Projektordner.
+
+```sh
+make run-regelkreis
+./bin/drive_loop_demo --no-load
+make lernen6 FALL=S02
+```
+
+![Oben siehst du die Drehung seit dem Start, unten die Ansteuerung des rechten Motors.](../images/regelkreis-vergleich.svg)
+
+**Blau.** Jeder Radregler vergleicht seine Sollrampe mit der gefilterten Drehzahl. Nach dem Lastwechsel dreht sich das rechte Rad langsamer. Zwischen 1 200 und 1 400 ms erhöht der Regler die rechte Motor-PWM von 75 auf 135 Schritte.
+
+**Orange.** Die Vorsteuerung berechnet die PWM nur aus der Sollrampe. Während der Last bleiben beide Motorwerte bei 102. Der AMR dreht weiter nach rechts. Bei 2 400 ms beträgt der Gierwinkel −0,3015 rad. Mit Regelung sind es −0,0799 rad (Codex 2026).
+
+**Bei 3 200 ms** ist der letzte Abstandswert 250 ms alt. CAN-01 sperrt. Die Sollgeschwindigkeit und beide Motorwerte fallen auf null. Die Spalte `v EMA` zeigt noch 0,1180 m/s. Das Modell rollt aus und der Messfilter reagiert verzögert.
+
+**Zurück auf die Linie?** Nach vier Sekunden liegt die Achsmitte mit Regelung 13,6 mm rechts der Startachse, mit Vorsteuerung 58,4 mm. Die Regler korrigieren die Raddrehzahlen. Für eine Rückkehr zur Linie fehlt ihnen die seitliche Position. Vergleiche die letzte Zeile mit dem Versuch ohne Zusatzlast.
+
+<!-- Seitenumbruch -->
+
+## 9 Fehler finden und Fortschritt festhalten
 
 | Ziel | Befehl |
 | --- | --- |
@@ -212,20 +234,21 @@ Die Übung akzeptiert je Rad bis zu ±50 rad/s und Messfenster von 1 bis 100�
 | Raddrehzahlen regeln (P) | `make lernen3` |
 | Inverse Kinematik (K, V) | `make lernen4` |
 | Vorwärtskinematik (F, B) | `make lernen5` |
-| 200 Regelschritte als CSV anzeigen | `make -s pid-csv` |
+| Geschlossener Regelkreis (L, S) | `make lernen6` |
+| 200 Schritte des Fahrversuchs ausgeben | `make -s regelkreis-csv` |
 | Alle Beispiele und Vergleiche prüfen | `make check` |
 
 - **Make findet kein Ziel.** Prüfe mit `pwd` und `ls`, ob du im Projektordner mit dem Makefile bist. Bei `O10` steht zuerst der Buchstabe O, am Ende die Ziffer Null.
-- **Unbekannter Fall.** Wähle den Befehl nach dem ersten Buchstaben in der Tabelle. Für B01 lautet er `make lernen5 FALL=B01`.
+- **Unbekannter Fall.** Wähle den Befehl nach dem ersten Buchstaben in der Tabelle. Für L03 lautet er `make lernen6 FALL=L03`.
 - **Ausgabe weicht ab.** Bei `make vergleich-pid_demo` steht ein Minus vor der erwarteten Zeile und ein Plus vor der aktuellen. Prüfe den ersten Unterschied.
 
-**Lernboard.** Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Vorwärtskinematik**. Führe den Befehl einer Karte aus. Notiere Vorhersage und Ergebnis. Verschiebe die Karte in **Erledigt**.
+**Lernboard.** Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Geschlossener Regelkreis**. Führe den Befehl einer Karte aus. Notiere Vorhersage und Ergebnis. Verschiebe die Karte in **Erledigt**.
 
 Das Board speichert den Fortschritt im Browserprofil. **Als PDF exportieren** öffnet den Druckdialog. **Zuruecksetzen** verwirft nach Bestätigung deine Änderungen am Board.
 
 # Quellen
 
-Codex (2026). *Lastversuch.* Simulation mit `src/c/pid_demo.c`, 29.12.2026.
+Codex (2026). *Lastversuche.* Simulation mit `pid_demo.c` und `drive_loop_demo.c`, 29.–30.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 

@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
+**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -247,7 +247,44 @@ K14 und K15 prüfen die Plausibilitätsgrenze der lokalen Übung. K19 und K20 ve
 
 B01 und B02 vergleichen die aus $v$ und $\Omega$ berechnete Bahn mit der [Odometrie](../../src/odometry.cpp). Die Abweichung muss je Koordinate unter 0,0000001 m und beim Gierwinkel unter 0,000001 rad liegen. Der [Lernweg](../lernweg.md) zeigt die unabhängige Bogenrechnung.
 
-## 8. Weiterführende Quellen
+## 8. Sechste Iteration · Geschlossener Regelkreis REG-01
+
+**Anforderung REG-01.** Verarbeite je Schritt einen Fahrwunsch und ein vollständiges lokales Encoderfenster. KIN-01 liefert die Radziele nach Stopp und Motorlimit. Die beiden PI-Regler aus PID-01 erhalten ihre eigenen geglätteten Messwerte. Die neue Motor-PWM gilt erst im nächsten Fenster. KIN-02 liefert die Bewegung aus ungefilterten Werten sowie die Bewegung aus dem geglätteten Paar. Der Gierwinkel dient zur Auswertung.
+
+**Prüfkette** · [Fahrknoten](../amr-abgleich.md) → [Vertrag](../../include/drive_loop.h) → [Regelschritt](../../src/drive_loop.c) und [Motormodell](../../src/motor_model.c) → [L01–L20](../../tests/test_drive_loop.c) und [S01–S02](../../tests/test_drive_path.cpp) → `make lernen6`.
+
+**Annahmen.** Der Sollwert der Geradeausfahrt beträgt 0,13134 m/s. Die Simulation verwendet 20 ms je Schritt, eine Motorzeitkonstante von 0,2 s und bei voller PWM 10 rad/s, unter Last rechts 6 rad/s. Die Vorsteuerung bildet die gleiche Sollrampe mit der unbelasteten Kennlinie ab. Die Last wirkt von 1,2 bis 2,4 s. Beide Versuche starten aus der Ruhe. CAN-01 sperrt ab 3,2 s. Die [Herleitung](../lernweg.md) trennt Übungswerte von Firmwareparametern.
+
+**Fehler und Stopp.** Bei ungültiger Eingabe liefert der Regelschritt `false` und löscht den gesamten vorhandenen Zustand. Eine Sperre oder zwei Nullziele ergeben `true`. Beide Rampen, Regler und Ausgänge sind dann null. Die Filter laufen weiter. Bei einem Fehler im separaten Motormodell bleibt dessen Zustand unverändert. Alte Zuwächse dürfen nicht erneut verwendet werden.
+
+| Fall | Eingabe oder Bedingung | Erwartung |
+| --- | --- | --- |
+| L01 | Nullwunsch, 50 Fenster | Null Ticks, keine Bewegung, keine Motor-PWM |
+| L02 | Geradeaus, zwei Fenster ohne Ticks | Stellgröße 0,0402 und 0,0806. Motor-PWM 0 und 35. |
+| L03 | Gleicher Start mit Motorträgheit | Bei 60 ms Modell in Bewegung, bei 80 ms erster Tick je Rad |
+| L04 | 10 und 9 Ticks nach Filterstart | Roh 0,131023 m/s und −0,076108 rad/s, gefiltert 30 % davon. Der linke Regler wirkt stärker entgegen. |
+| L05 | 0,178 m/s und 1 rad/s, Motorlimit 50 %, dann 0 % | 0,089 m/s und 0,5 rad/s, dann Stopp |
+| L06 | −0,13134 m/s für 80 Fenster | Beide Tickzuwächse und Motorwerte negativ, gefilterte Geschwindigkeit unter −0,10 m/s |
+| L07 | 0,089 m/s und 1 rad/s | Links keine Bewegung. Verhältnis Geschwindigkeit zu Gierrate 0,089 m. |
+| L08 | Nach zehn Nullfenstern rechts 0, 10 oder 12 Ticks | Motor-PWM rechts positiv, null bzw. negativ. Links in allen drei Fällen gleich. |
+| L09 | Fenster von 1, 19, 25, 15 und 100 ms | Rampe wächst um 5 rad/s² mal Dauer, am Ende 0,8 rad/s |
+| L10 | Fehlende Messung, 119 Ticks rechts in 20 ms oder `INT32_MIN` links | Fehler, beide Seiten gelöscht, neue Rampe ab 0,1 rad/s |
+| L11 | Null, negative Dauer, direkt außerhalb beider Zeitgrenzen, NaN oder unendlich | Fehler mit Neustart wie L10 |
+| L12 | Ungültiges Befehlsfeld, Ziel außerhalb ±50 rad/s oder `NULL` | Fehler, auch bei ungültigem Wunsch und äußerer Sperre |
+| L13 | 500 mm, Alter 210, 230, 250 und 0 ms, danach 200 mm | Motor-PWM 0, 35, 0, 0. Neue Rampe bei 0,1 rad/s, dann Abstandssperre. |
+| L14 | Nach 60 Schritten Wunsch 0,009 m/s | PWM null bei positiver Messung. Im Folgefenster sinkt die Modelldrehzahl auf 90 %. |
+| L15 | Volle PWM mit beiden Vorzeichen, dann ungültige PWM, ungültiger Rest oder `NULL` | Zuerst +1 und −1 rad/s, dann Fehler ohne einseitige Aktualisierung |
+| L16 | ±1 PWM-Schritt direkt am Modell über 1 000 Fenster | Rundungsrest je Rad höchstens ein halber Tick, links mehr als 90 Ticks |
+| L17 | 30 s geradeaus ohne Zusatzlast | Mittel der letzten 2 s weicht weniger als 0,001 m/s und 0,002 rad/s vom Wunsch ab |
+| L18 | Gierrate ±1 rad/s auf der Stelle | Gegenläufige Ticks, gefilterte Geschwindigkeit im Betrag unter 0,005 m/s |
+| L19 | 200 gültige Fenster mit null Ticks bei Fahrtwunsch, dann Sperre | Sättigung bei PWM 255 und I-Anteil 1, danach beide Regler zurückgesetzt |
+| L20 | Ab 1,2 s nur rechts Last | Linke Motor-PWM unverändert gegenüber dem Parallelversuch ohne Last. Rechts bei 1,4 s 135 Schritte. |
+| S01 | Geradeaus, Linksbogen, Rechtsdrehung, rückwärts, Stopp je 2 s | Über 500 Schritte Differenz je Koordinate unter 0,000001 m, für den Winkel unter 0,00001 rad |
+| S02 | Vier Sekunden wie in der [Demo](../../src/c/drive_loop_demo.c) | Bei 2,4 s Gierwinkel −0,079877 und −0,301538 rad, am Ende y ≈ −13,6 und −58,4 mm mit Regelung bzw. Vorsteuerung |
+
+Die [Aufrufprüfung](../../tests/test_drive_loop_cli.sh) prüft 200 Zeilen pro Versuch, mit und ohne Last. Die Modellwerte sind keine Grenzwerte für den realen Fahrbetrieb.
+
+## 9. Weiterführende Quellen
 
 - [ISO 26262-6:2018 – Geltungsbereich und Aufgaben der Softwareentwicklung](https://www.iso.org/standard/68388.html)
 - [MISRA – unterstützte C-Sprachversionen](https://misra.org.uk/misra-c/)

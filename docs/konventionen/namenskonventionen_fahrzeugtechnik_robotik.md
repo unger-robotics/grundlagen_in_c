@@ -8,7 +8,7 @@ datum: 2026-12-30
 
 # Namenskonventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
+**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
 
 **Leitfrage – Welche Information muss bereits der Name liefern?**
 
@@ -92,6 +92,22 @@ Die [Vorwärtskinematik](../../include/diff_drive.h) unterscheidet die Bewegungs
 | `elapsed_s`, `elapsed_ms` | Dauer in Sekunden in der C-Schnittstelle, Millisekunden bei der Eingabe in der [Demo](../../src/c/forward_demo.c) |
 
 In [F20](../../tests/test_forward.c) heißen die beiden Paare `raw` und `filtered`. So bleibt die Filterstufe sichtbar. Die Radziele von KIN-01 tragen weiterhin den Zusatz `target`.
+
+### Vom Fahrwunsch zur Rückführung
+
+Der [Regelkreis](../../include/drive_loop.h) trennt den Zustand der Regelung vom Zustand der simulierten [Motoren](../../include/motor_model.h). Halte Eingangsfenster, Stellgröße und Messung im Namen auseinander.
+
+| Name | Bedeutung |
+| --- | --- |
+| `DriveLoopInput.command`, `enabled` | Fahrwunsch und externe Freigabe. Die Freigabe entscheidet getrennt vom Motorlimit. |
+| `DriveLoop.targets`, `reference` | Freigegebene Radziele in rad/s und daraus berechneter Fahrzeugwunsch vor der Rampe |
+| `WheelLoop.raw_radps`, `measured_radps` | Ungefilterter Encoderwert und geglätteter Rückführwert in rad/s |
+| `DriveLoop.measured`, `filtered` | Bewegung aus dem Rohpaar bzw. dem gefilterten Paar als `DriveVelocity` |
+| `MotorWheel.speed_radps`, `ticks`, `residual_ticks` | Modelldrehzahl in rad/s, ganze Ticks des letzten Fensters und übertragener Tickrest |
+| `left_pwm`, `right_pwm` | Vorzeichenbehaftete Motorschritte nach Totzone, entsprechend `motor_counts`. `report_counts` bezeichnet den Meldewert vor Totzone. |
+| `yaw_rad`, `open_yaw_rad` | Gierwinkel in rad seit dem Start mit Rückführung bzw. Vorsteuerung. Die CSV-Spalte `raw_yaw_rate_radps` enthält die Gierrate in rad/s. |
+
+Der öffentliche Schritt `drive_loop_step` aktualisiert die Regler, `motor_model_step` schließt im Versuch ein Fenster mit der bisherigen PWM ab. Die [Demo](../../src/c/drive_loop_demo.c) verwendet `load_right` für die Zusatzlast am rechten Rad.
 
 Die folgenden Beispiele für ROS 2, C++ und Python zeigen den Transfer in spätere Übungen. Für den lokalen Build werden nur C und C++ benötigt.
 
@@ -245,7 +261,7 @@ def is_within_lane(
 
 ## 4. Automatische Prüfung
 
-`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung, inverse Kinematik, Vorwärtskinematik und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
+`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung, inverse Kinematik, Vorwärtskinematik, Regelkreis, Motormodell und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
 
 Die Prüfung erkennt Schreibweisen. Prüfe beim Lesen des Codes zusätzlich das Modulpräfix, die Einheit und die Umrechnung von Rohwerten. Auch `sample_age_ms` kann falsch berechnet sein. Vergleiche bei der [Demo](../../src/c/can01_demo.c) den Empfang bei 3 ms mit dem Aufruf bei 50 ms. Das Alter muss 47 ms betragen.
 

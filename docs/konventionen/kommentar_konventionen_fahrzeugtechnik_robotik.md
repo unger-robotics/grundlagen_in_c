@@ -8,7 +8,7 @@ datum: 2026-12-30
 
 # Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
+**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
 
 **Leitfrage – Was muss beim Aufruf einer Funktion bekannt sein, damit ihr Ergebnis richtig verwendet wird?**
 
@@ -57,6 +57,14 @@ Die [Anforderung KIN-02](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verb
 - Lege im [Header](../../include/diff_drive.h) die Reihenfolge der Räder, den Bezugspunkt, die positiven Richtungen und die Einheiten fest. Halte fest, dass ein gültiges Nullpaar und ein Fehler denselben Zahlenwert haben können. F01 und F10 prüfen zusätzlich den Rückgabewert.
 - Erkläre an der [Umrechnung](../../src/diff_drive.c), warum die Quadratur bereits berücksichtigt ist und warum Messwerte unterhalb der Befehlsschwelle erhalten bleiben. In [F15 und F20](../../tests/test_forward.c) müssen die Herkunft der Messwerte und der Zustand des Filters nachvollziehbar sein.
 - Nenne bei den [Bahnvergleichen](../../tests/test_trajectory.cpp) Startlage und Gültigkeitsdauer des Radpaars. Trenne den Gierwinkel in rad von der Gierrate in rad/s. Der [AMR-Abgleich](../amr-abgleich.md) dokumentiert, welche Rechnung aus dem Originalheader stammt und welche nur nachgerechnet wird.
+
+### Verträge der sechsten Iteration
+
+Die [Anforderung REG-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verbindet beide Kinematikrichtungen mit dem Regler und der simulierten Strecke.
+
+- Beschreibe am [Regelschritt](../../include/drive_loop.h), welches Fenster die Eingaben abdecken und ab wann die neue Motor-PWM gilt. Nenne die Herkunft von Rohwerten und Filterwerten. Ein gültiger Stopp behält die Messung. Ein Fehler löscht den Regelzustand. [L10–L14](../../tests/test_drive_loop.c) prüfen die Unterscheidung.
+- Halte im [Motormodell](../../include/motor_model.h) die synthetischen Größen fest. Erkläre in der [Berechnung](../../src/motor_model.c), warum Tickbruchteile über die Fenstergrenze erhalten bleiben. Bei einem Modellfehler sind die gespeicherten Zuwächse alt.
+- Erkläre im [Fahrversuch](../../src/c/drive_loop_demo.c) die Zeitpunkte für Lastwechsel und Sperre. Bezeichne die unabhängige Variable der Vorsteuerung und den Rückführwert der Radregler. [S02](../../tests/test_drive_path.cpp) prüft den Ort über Radwege. Die [Abgrenzung zur Firmware](../amr-abgleich.md) erläutert, weshalb eine kleinere Abweichung keine Positionsregelung belegt.
 
 ## 1. Was gehört wohin?
 

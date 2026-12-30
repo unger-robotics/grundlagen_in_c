@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -97,6 +97,26 @@ Rechne für die [Sollausgabe](../../tests/erwartet/forward_demo.txt) zuerst den 
 
 `make amr-abgleich` prüft zusätzlich 10 201 Radpaare anhand der Geschwindigkeitsformeln aus `controlTask` und je eines Schritts der Originalfunktion `updateOdometry`. Die [Vergleichsgrenzen](../amr-abgleich.md) beziehen sich auf die Rechengenauigkeit bei simulierten Eingaben.
 
+### Sechste Iteration ausführen
+
+```sh
+make lernen6
+make lernen6 FALL=L03
+make lernen6 FALL=L08
+make lernen6 FALL=L13
+make lernen6 FALL=S02
+make run-regelkreis
+./bin/drive_loop_demo --no-load
+make -s regelkreis-csv > bin/regelkreis.csv
+make vergleich-drive_loop_demo
+```
+
+`make lernen6` startet [20 C-Fälle](../../tests/test_drive_loop.c) und [zwei C++-Fahrversuche](../../tests/test_drive_path.cpp). L03 trennt Rechenzeitpunkt und Wirkung der PWM, L08 prüft die Totzone und L13 die Sperre mit Neustart. S02 vergleicht den seitlichen Versatz anhand der Tickzuwächse. `L21`, `S03` und `F01` müssen bei `lernen6` fehlschlagen.
+
+Der [Aufruftest](../../tests/test_drive_loop_cli.sh) prüft für `--csv` und `--csv --no-load` jeweils 200 Schritte mit je 20 Spalten. Ungültige oder doppelte Optionen liefern Status 2. Die [Sollausgabe](../../tests/erwartet/drive_loop_demo.txt) lässt sich aus den Radwegen und der [Rechnung im Lernweg](../lernweg.md) kontrollieren. Prüfe bei Änderungen am gemeinsamen Modell auch `make vergleich-pid_demo`. Erzeuge erst danach mit `make regelkreis-diagramm` und `make pid-diagramm` die Abbildungen.
+
+Der optionale [Abgleich](../../tests/loop_reference.cpp) in `make amr-abgleich` prüft 600 Fenster in sechs Abschnitten. Pro Rad müssen der Meldewert und die Motor-PWM exakt mit den lokalen Firmwarefunktionen übereinstimmen.
+
 ## 2. Prüfungen gezielt auswählen
 
 | Befehl | Umfang |
@@ -112,13 +132,16 @@ Rechne für die [Sollausgabe](../../tests/erwartet/forward_demo.txt) zuerst den 
 | `make test-bewegung` | V01 und V02, ideale Radziele mit der Odometrie integrieren |
 | `make test-vorwaertskinematik` | F01–F20 einschließlich Decoder, Encoder und Messfilter |
 | `make test-bahn` | B01 und B02, Radpaare und Zählerdifferenzen mit der Odometrie vergleichen |
-| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Kinematik, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
-| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie, Odometrie mit C-Decoder und Gegenproben mit KIN-01 und KIN-02 |
+| `make test-regelkreis` | L01–L20 vom Rampenstart bis zur Laststörung |
+| `make test-fahrversuch` | S01 und S02, geregelte Fahrt und Vergleich mit der Vorsteuerung |
+| `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Kinematik, Regelkreis, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
+| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie, Odometrie mit C-Decoder und Gegenproben mit KIN-01, KIN-02 und REG-01 |
 | `make test` | Beide Testgruppen ausführen |
 | `make vergleich` | Ausgaben mit den [Sollwerten](../../tests/erwartet/) abgleichen |
 | `make vergleich-sensor_demo` | [Rohwert und Anzeige](../../tests/erwartet/sensor_demo.txt) vergleichen |
 | `make vergleich-odometry_demo` | [Encoderprobe und vier CAN-Intervalle](../../tests/erwartet/odometry_demo.txt) vergleichen |
 | `make vergleich-forward_demo` | Zehn Manöver und je ein CAN- und Encoderbeispiel vergleichen |
+| `make vergleich-drive_loop_demo` | Vier Sekunden des Lastversuchs mit einer CAN-01-Sperre vergleichen |
 | `make vergleich-can01_demo` | Ausschließlich den Zeitverlauf vergleichen |
 | `make check` | Bauen, testen, Ausgaben vergleichen und auch Programme ohne feste Ausgabe starten |
 | `make matrix` | Vollständigen Lauf mit C17/C++17, C23/C++20 und C23/C++23 wiederholen |
@@ -209,6 +232,7 @@ Erwartet werden 16 Zeilen mit `OK` und Exitcode 0. Das Beispiel braucht keine Pa
 | Rad dreht im Modell nach der Sperre weiter | Bei 3 200 ms müssen beide PWM-Werte null sein. Die Drehzahl klingt durch Motorträgheit und Filter ab. |
 | Beide Radziele sind null | Prüfe `motor_limit_pct`. Die Nullinitialisierung setzt auch das Motorlimit auf 0 %. Prüfe danach den Rückgabewert und K10. |
 | Bei einer Linksdrehung ist das rechte Rad langsamer | Prüfe die Reihenfolge der Räder, das Vorzeichen der Gierrate und K04 bis K06. |
+| Gierwinkel zählt nach dem Stopp weiter | Mit L14 prüfen, ob die Motor-PWM null ist und die Encoder das Ausrollen erfassen. |
 | Fehler im Header | `make doku` ausführen und die gemeldeten Parameter oder Rückgabewerte abgleichen. |
 
 ## 5. Lokalen Git-Stand kontrollieren

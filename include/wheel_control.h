@@ -1,4 +1,4 @@
-// ju -- 29-Dez-26 -- wheel_control.h
+// ju -- 30-Dez-26 -- wheel_control.h
 /** @file
  * @brief PID-01 · Lokales Modell beider AMR-Radregler vom Encoder bis zur PWM. */
 #ifndef GRUNDLAGEN_WHEEL_CONTROL_H
@@ -37,6 +37,7 @@ typedef struct {
   float measured_radps; ///< Geglättete Encoderdrehzahl in rad/s.
   WheelPid pid;         ///< Eigene Fehlerhistorie, Beiträge und normierter Ausgang.
   WheelPwm pwm;         ///< Werte für den letzten Aufruf, ohne Hardwarezugriff.
+  float raw_radps;      ///< Ungefilterter Encoderwert des aktuellen Fensters in rad/s.
 } WheelLoop;
 
 /** Beide Seiten mit {0} initialisieren und nur über wheel_control_step() fortschreiben. */

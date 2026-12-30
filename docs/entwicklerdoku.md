@@ -19,17 +19,14 @@ make lernen2 FALL=M07
 make lernen3 FALL=P20
 make lernen4 FALL=K19
 make lernen5 FALL=F16
+make lernen6 FALL=L03
 ```
 
-`make check` startet 47 Programme, vergleicht 32 Ausgaben und prüft 122 Fachfälle.
+`make check` startet 50 Programme, vergleicht 33 Ausgaben und prüft 144 Fachfälle.
 
-**T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01, **K19** die Radziele am Regler und **F16** die Bewegung aus Encoderwerten.
+**T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01, **K19** die Radziele, **F16** die Bewegung aus Ticks und **L03** die Rückführung.
 
-**Zeitmodell.** Zwei Zyklen zu 100 ms mit je 20 ms Jitter und 10 ms Reserve ergeben 250 ms. Ab dieser Grenze oder bei negativem Alter sperrt CAN-01.
-
-> [!NOTE] Arbeitsverzeichnis
->
-> `make check` nutzt temporäre Ordner. Direkt gestartet schreiben `datei-io` und `class-person-v02` ins aktuelle Verzeichnis.
+**Arbeitsverzeichnis.** `make check` nutzt temporäre Ordner. Direkt gestartet schreiben `datei-io` und `class-person-v02` ins aktuelle Verzeichnis.
 
 <!-- Seitenumbruch -->
 
@@ -48,7 +45,7 @@ Die Demos in `src/c/` und `src/cpp/` liefern Beispieldaten an Module in `src/`. 
 
 `src/can_decode.c` setzt vier Bytes zu einem `uint32_t` zusammen. `memcpy` kopiert die Bits in einen `float`. Das vermeidet einen Zugriff über einen falsch ausgerichteten Zeiger und setzt für beide Typen dieselbe Byteordnung voraus.
 
-**Sprachgrenze.** Der C-Compiler erzeugt `can_decode.o` und `diff_drive.o`. Die C++-Tests binden das jeweilige Objekt ein. V01 und V02 integrieren die Radziele als ideal erreichte Drehzahlen. `extern "C"` im Header erhält die C-Sprachbindung. Bei einem fehlenden Symbol zuerst die Objektdatei und die Sprachbindung prüfen.
+**Sprachgrenze.** Der C-Compiler erzeugt `can_decode.o` und `diff_drive.o`. Die C++-Tests binden das jeweilige Objekt ein. V01 und V02 integrieren ideale Radziele. S01 und S02 integrieren die Ticks aus dem Motormodell. `extern "C"` im Header erhält die C-Sprachbindung. Bei einem fehlenden Symbol zuerst die Objektdatei und die Sprachbindung prüfen.
 
 <!-- Seitenumbruch -->
 
@@ -88,6 +85,8 @@ cc -std=c17 -Iinclude bin/probe.c src/can01.c src/can_decode.c -o bin/probe
 | `CAN_DECODE_BAD_LENGTH` | Alten Abstand entwerten |
 | `CAN_DECODE_INVALID_SIGNAL` | Ebenso bei 4,01 m, NaN oder Unendlich |
 | `CAN_DECODE_NULL` | Zeiger prüfen, Probe unverändert |
+
+**Zeitmodell.** Zwei Zyklen zu 100 ms mit je 20 ms Jitter und 10 ms Reserve ergeben 250 ms. Ab dieser Grenze oder bei negativem Alter sperrt CAN-01.
 
 **Zeitstempel.** Merke den Empfangszeitpunkt eines Abstandstelegramms. Berechne das Alter bei jeder Prüfung aus derselben monotonen Uhr. Bei fremder Kennung, erweitertem Rahmen, Anfrage oder Fehlerrahmen läuft die Frist unverändert weiter.
 
@@ -278,7 +277,51 @@ cc -std=c17 -Iinclude bin/bewegung.c src/diff_drive.c -lm -o bin/bewegung
 
 <!-- Seitenumbruch -->
 
-## 9 Eine Änderung absichern
+## 9 Den Regelkreis schließen
+
+**Probe in `bin/kreis.c`** · Behalte `MotorModel` und `DriveLoop` über alle Schritte. Die vorige PWM bewegt das Modell im vergangenen Fenster. Dessen Ticks bestimmen die nächste PWM.
+
+```c
+#include "drive_loop.h"
+#include "motor_model.h"
+#include <stdio.h>
+
+int main(void) {
+  DriveLoop loop = {0};
+  MotorModel model = {0};
+  DriveLoopInput input = {
+      .command = {0.13134F, 0, 100}, .enabled = true,
+      .has_ticks = true, .elapsed_s = 0.020F};
+  for (int step = 1; step <= 4; ++step) {
+    if (!motor_model_step(&model, loop.wheels.left.pwm.motor_counts,
+                          loop.wheels.right.pwm.motor_counts, false))
+      return 1;
+    input.left_ticks = model.left.ticks;
+    input.right_ticks = model.right.ticks;
+    if (!drive_loop_step(&loop, input))
+      return 1;
+    printf("%d ms  %.6f m/s  %d\n", step * 20,
+           loop.measured.velocity_x_mps, loop.wheels.right.pwm.motor_counts);
+  }
+  return 0;
+}
+```
+
+```sh
+cc -std=c17 -Iinclude bin/kreis.c src/drive_loop.c src/motor_model.c \
+  src/diff_drive.c src/wheel_control.c src/wheel_pid.c -lm -o bin/kreis
+./bin/kreis
+```
+
+**L03** liefert rechts 0, 35, 35 und 35 PWM-Schritte. Bei 60 ms dreht das Modell bereits, bei 80 ms erscheint der erste Tick je Rad. Die letzte Zeile zeigt `0.013793 m/s` (Codex 2026, Probe 6).
+
+**Rückführung.** Die PI-Regler vergleichen die Rampe mit der geglätteten Drehzahl je Rad. `reference` enthält den freigegebenen Fahrwunsch nach Skalierung, `measured` die Bewegung aus Rohwerten und `filtered` die aus den Messfiltern. Für die Lage nur einmal je Fenster die Ticks integrieren.
+
+**Sperre und Fehler.** Bei äußerer Sperre läuft die Messung weiter. Ein Fehler (`false`) löscht den Regelzustand. Verwende keine alte PWM.
+
+<!-- Seitenumbruch -->
+
+## 10 Eine Änderung absichern
 
 **Grenzfall zuerst.** Prüfe vor einer Änderung an der Zeitgrenze, welche Tests den Unterschied erkennen. Z02 und T06 halten Abstand, Fahrwunsch und Signalqualität konstant. Würde CAN-01 auch bei 250 ms freigeben, meldete T06 einen Istwert von 50 % bei erwarteten 0 %.
 
@@ -312,7 +355,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 
 <!-- Seitenumbruch -->
 
-## 10 Prüfen und dokumentieren
+## 11 Prüfen und dokumentieren
 
 | Ziel | Prüfumfang oder Ausgabe |
 | --- | --- |
@@ -337,7 +380,7 @@ make pdf SCHREIBEN_MD_PDF=../schreiben_md_pdf
 
 # Quellen
 
-Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), inverse Kinematik (4) und Vorwärtskinematik (5), 29.–30.12.2026.
+Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), Kinematik (4, 5) und Regelkreis (6), 29.–30.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
