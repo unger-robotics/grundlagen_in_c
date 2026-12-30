@@ -6,7 +6,7 @@ tags: [C17, C++17, CAN, PID, Kinematik, Softwaretests]
 
 # Entwicklerdokumentation
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-29
+**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-30
 
 ## 1 Den Ausgangsstand prüfen
 
@@ -18,11 +18,12 @@ make lernen FALL=T06
 make lernen2 FALL=M07
 make lernen3 FALL=P20
 make lernen4 FALL=K19
+make lernen5 FALL=F16
 ```
 
-`make check` startet 44 Programme und vergleicht 31 Ausgaben. Die 100 Fachtests prüfen CAN-01 (24), Messreihen und Odometrie (34), Regelung (20) und Kinematik (22).
+`make check` startet 47 Programme, vergleicht 32 Ausgaben und prüft 122 Fachfälle.
 
-**T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01 und **K19** die Radziele am Regler.
+**T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01, **K19** die Radziele am Regler und **F16** die Bewegung aus Encoderwerten.
 
 **Zeitmodell.** Zwei Zyklen zu 100 ms mit je 20 ms Jitter und 10 ms Reserve ergeben 250 ms. Ab dieser Grenze oder bei negativem Alter sperrt CAN-01.
 
@@ -235,7 +236,49 @@ cc -std=c17 -Iinclude bin/fahrt.c src/diff_drive.c \
 
 <!-- Seitenumbruch -->
 
-## 8 Eine Änderung absichern
+## 8 Von den Rädern zur Fahrzeugbewegung
+
+`diff_drive_forward` rechnet mit einem zeitgleichen Paar `WheelSpeeds` in rad/s und der Geometrie aus Kapitel 7. Für schlupffreies Rollen gilt an der Achsmitte
+
+$$
+v = r\,\frac{\omega_L+\omega_R}{2}, \qquad
+\Omega = r\,\frac{\omega_R-\omega_L}{b}.
+$$
+
+`DriveVelocity` enthält `velocity_x_mps` (vorwärts positiv) und `yaw_rate_radps` (links positiv). Der Kern rechnet in `double` und prüft den `float`-Bereich. Motorlimit und Stoppschwellen gelten nur für Fahrwünsche.
+
+**Probe in `bin/bewegung.c`** · Zählerdifferenzen im selben Zeitfenster.
+
+```c
+#include "diff_drive.h"
+#include <stdio.h>
+
+int main(void) {
+  WheelSpeeds speeds;
+  DriveVelocity velocity;
+  if (!diff_drive_speeds_from_ticks(10, 10, 0.020F, &speeds) ||
+      !diff_drive_amr_velocity(speeds, &velocity))
+    return 1;
+  printf("%.6f m/s, %+.6f rad/s\n", velocity.velocity_x_mps,
+         velocity.yaw_rate_radps);
+  return 0;
+}
+```
+
+```sh
+cc -std=c17 -Iinclude bin/bewegung.c src/diff_drive.c -lm -o bin/bewegung
+./bin/bewegung
+```
+
+**F16** erwartet `0.137925 m/s, +0.001450 rad/s` (Codex 2026, Probe 5). Je Seite gilt $\omega = 2\pi\,\Delta n/(N\,\Delta t)$ mit $N$ aus Kapitel 4. Gib die Zeit in Sekunden an. Zulässig sind 1 bis 100 ms und je Rad ±50 rad/s.
+
+**Datenquelle wählen.** Der Fahrknoten berechnet `shared.ov` und `shared.ow` aus Rohwerten. `0x210` liefert bereits gefilterte Drehzahlen (Unger 2026c). Übergib sie nur nach `CAN_DECODE_OK` direkt an `diff_drive_amr_velocity`. Prüfe den Rückgabewert. Fehler (`false`) und Stillstand (`true`) liefern beide ein Nullpaar.
+
+**Gegenprobe.** Erst die Odometrie integriert über die Zeit. **B01** vergleicht den Kreisbogen für 80 ms mit `integrate_speeds`, **B02** prüft 5 043 Fälle gegen `integrate_ticks`.
+
+<!-- Seitenumbruch -->
+
+## 9 Eine Änderung absichern
 
 **Grenzfall zuerst.** Prüfe vor einer Änderung an der Zeitgrenze, welche Tests den Unterschied erkennen. Z02 und T06 halten Abstand, Fahrwunsch und Signalqualität konstant. Würde CAN-01 auch bei 250 ms freigeben, meldete T06 einen Istwert von 50 % bei erwarteten 0 %.
 
@@ -269,7 +312,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 
 <!-- Seitenumbruch -->
 
-## 9 Prüfen und dokumentieren
+## 10 Prüfen und dokumentieren
 
 | Ziel | Prüfumfang oder Ausgabe |
 | --- | --- |
@@ -280,7 +323,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 | `make doku` | API unter `bin/doxygen/html/index.html` |
 | `make pdf` | Beide Handbücher unter `output/pdf/` |
 
-`make amr-abgleich` vergleicht Kinematik, PID und PWM mit den C++-Headern. Setze `AMR_PROJEKT` auf die lokale Kopie von `amr-autonomy-lab`.
+`make amr-abgleich` prüft Kinematik, PID und PWM gegen die lokalen C++-Header und die Formeln aus `controlTask`. Setze `AMR_PROJEKT` auf die lokale Kopie von `amr-autonomy-lab`.
 
 **Druckfassung.** Lege `schreiben_md_pdf` neben das Lernprojekt oder gib den Pfad an (Unger 2026b). Verwende Pandoc ab 3.10 und XeLaTeX mit `siunitx` und `pdflscape`. Für die Grafiken und Prüfungen brauchst du `rsvg-convert`, Python 3 und qpdf.
 
@@ -294,7 +337,7 @@ make pdf SCHREIBEN_MD_PDF=../schreiben_md_pdf
 
 # Quellen
 
-Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), Kinematik (4), 29.12.2026.
+Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), inverse Kinematik (4) und Vorwärtskinematik (5), 29.–30.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 

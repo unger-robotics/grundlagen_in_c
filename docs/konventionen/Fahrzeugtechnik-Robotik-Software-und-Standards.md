@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
+**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -210,7 +210,44 @@ Zur reinen Umrechnung links die Gierrate mal halbe Spurweite von der Längsgesch
 
 K14 und K15 prüfen die Plausibilitätsgrenze der lokalen Übung. K19 und K20 verwenden ein simuliertes Encoderfenster pro Schritt. Für V01 und V02 folgt die Bewegung den Zielen sofort und schlupffrei. Die [Demo](../../src/c/kinematics_demo.c) und der [Lernweg](../lernweg.md) unterscheiden diese Rechenprobe von einer geregelten Bewegung.
 
-## 7. Weiterführende Quellen
+## 7. Fünfte Iteration · Vorwärtskinematik KIN-02
+
+**Anforderung KIN-02.** Bestimme aus zwei zeitgleichen Winkelgeschwindigkeiten in rad/s die Längsgeschwindigkeit der Achsmitte und die Gierrate. Verwende dieselben Achsen und Maße wie KIN-01. Bei schlupffreiem Rollen ergibt der Mittelwert der beiden Umfangsgeschwindigkeiten $v$ in m/s. Ihre Differenz rechts minus links, geteilt durch die Spurweite, ergibt $\Omega$ in rad/s. Die momentane Bewegung bleibt von der Lageintegration getrennt.
+
+**Prüfkette** · [Kalibrierung und Signalquellen](../amr-abgleich.md) → [Vertrag](../../include/diff_drive.h) → [C17-Berechnung](../../src/diff_drive.c) → [F01–F20](../../tests/test_forward.c) und [B01–B02](../../tests/test_trajectory.cpp) → `make lernen5`.
+
+**Eingang.** Wähle genau eine Quelle. Für rohe Zählerdifferenzen sind je Seite die kalibrierten Ticks pro Umdrehung und dieselbe Messdauer in Sekunden anzuwenden. `0x210` liefert bereits gefilterte Drehzahlen. Hier ist vor der Rechnung `CAN_DECODE_OK` erforderlich.
+
+**Leseschlüssel.** Die Eingabe steht in der Reihenfolge links und rechts. Die Ausgabepaare stehen für $v$ und $\Omega$. Ein Schrägstrich trennt die beiden Größen. Die Tabelle rundet die Werte. Die C-Vergleiche mit Referenzwerten erlauben absolut 0,0000002 m/s und 0,000002 rad/s. Bei Fehler `false` liefern und beide Felder der vorhandenen Ausgabe nullen. Ein Stillstand ist gültig.
+
+| Fall | Eingabe oder Bedingung | Erwartung |
+| --- | --- | --- |
+| F01 | 0 und 0 nach einer Bewegung | `true` und zwei Nullen |
+| F02 | Beide +4 oder beide −4 | ±0,131340 / 0 |
+| F03 | −2 und +2, danach vertauscht | 0 / +0,737865, danach Gierrate negativ |
+| F04 | 2 und 6, 6 und 2, −6 und −2, −2 und 6 | +0,131340 / ±0,737865 für die ersten zwei Paare, dann −0,131340 / +0,737865 und +0,065670 / +1,475730 |
+| F05 | 0 und 4, danach vertauscht | +0,065670 / ±0,737865, Drehpunkt am ruhenden Rad |
+| F06 | Beide +0,2 | +0,006567 / 0 trotz Stoppschwelle für Fahrwünsche |
+| F07 | 6 und 14 mit Radius 0,1 m und Spurweite 0,4 m | 1 / 2, mit doppelter Spurweite 1 / 1, mit doppeltem Radius bei ursprünglicher Spurweite 2 / 4 |
+| F08 | Beide +50, dann gegenläufig ±50, nächsthöherer Betrag, beide +60 | 1,64175 / 0, dann 0 / ±18,446629. Beträge über 50 führen in der AMR-Übung zu einem Fehler. Reine Geometrie liefert für +60 und +60 noch 1,9701 / 0. |
+| F09 | Radius oder Spurweite null, negativ, NaN oder unendlich | Fehler |
+| F10 | NaN oder ±∞ am linken oder rechten Rad | Fehler |
+| F11 | Zweimal `FLT_MAX`, Ergebnisüberlauf oder fehlende Ausgabe | Mit Radius 0,5 m noch `FLT_MAX / 2` und Gierrate null. Bei Überlauf oder `NULL` Fehler. |
+| F12 | Je Rad alle ganzen Werte von −50 bis +50, vorwärts und rein invers rechnen | 10 201 Paare mit höchstens 0,000005 rad/s Abweichung je Rad |
+| F13 | 0,178 m/s und 1 rad/s bei 50 % Limit, Ziele ideal erreicht | 0,089 / 0,5 |
+| F14 | `0x210` mit `00 00 00 40 00 00 C0 40` | +2 und +6 rad/s, Ergebnis wie F04 beim Linksbogen |
+| F15 | Nutzlänge 7 oder NaN rechts | Decoder meldet Längen- bzw. Signalfehler und löscht das Paar. Keine Weitergabe. |
+| F16 | Je +10 Ticks in 20 ms, dann je −10 | +0,137925 / +0,001450, danach beide negativ |
+| F17 | 10 und 9 Ticks in 20 und 40 ms, dann null Ticks in 1 und 100 ms | +0,131023 / −0,076108, danach beide halbiert. Beide Zeitgrenzen gültig. |
+| F18 | Zeit außerhalb von 1 bis 100 ms, NaN, unendlich oder fehlende Ausgabe | Fehler |
+| F19 | 119 und 118 Ticks in 20 ms, dann 119 und 119 oder extreme `int32_t`-Zuwächse | Erst gültig. Danach Fehler, schon 119 Ticks rechts überschreiten 50 rad/s. |
+| F20 | 10 und 9 Ticks in 20 ms, PID-01 mit Filterstart bei null | Roh wie F17, nach dem ersten Schritt +0,039307 / −0,022832 |
+| B01 | CAN-Paar aus F14 für 80 ms ab dem Ursprung | x ≈ 0,010501099 m, y ≈ 0,000310026 m, Gierwinkel ≈ 0,059029214 rad |
+| B02 | Je Rad −20 bis +20 Ticks in 5, 20 und 80 ms | 5 043 Fenster mit gleicher Endlage je Tickpaar für alle drei Zeiten |
+
+B01 und B02 vergleichen die aus $v$ und $\Omega$ berechnete Bahn mit der [Odometrie](../../src/odometry.cpp). Die Abweichung muss je Koordinate unter 0,0000001 m und beim Gierwinkel unter 0,000001 rad liegen. Der [Lernweg](../lernweg.md) zeigt die unabhängige Bogenrechnung.
+
+## 8. Weiterführende Quellen
 
 - [ISO 26262-6:2018 – Geltungsbereich und Aufgaben der Softwareentwicklung](https://www.iso.org/standard/68388.html)
 - [MISRA – unterstützte C-Sprachversionen](https://misra.org.uk/misra-c/)

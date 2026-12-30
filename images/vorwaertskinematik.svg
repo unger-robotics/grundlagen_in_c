@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 414" role="img" aria-labelledby="title desc">
+  <title id="title">Ein Linksbogen entsteht aus Geradeausfahrt und Linksdrehung</title>
+  <desc id="desc">Draufsicht mit Fahrtrichtung nach oben. Links ergeben 4 minus 2 zusammen 2 rad/s, rechts 4 plus 2 zusammen 6 rad/s. Die Geschwindigkeit der Achsmitte beträgt 0,13134 m/s, die Gierrate 0,737865 rad/s.</desc>
+  <defs>
+    <!-- Die Radmitten liegen 124 Zeichnungseinheiten auseinander. -->
+    <g id="drive">
+      <path d="M-46 34V-40L-24-58H24L46-40V34Q46 42 38 42H-38Q-46 42-46 34Z" fill="#fff" stroke="#90a6b8" stroke-width="2.5"/>
+      <path d="M-62 0H62" stroke="#607789" stroke-width="4"/>
+      <path d="M-11-30L0-41L11-30" fill="none" stroke="#607789" stroke-width="4"/>
+      <circle r="5" fill="#607789"/>
+      <rect x="-76" y="-25" width="28" height="50" rx="6" fill="#d2e8fa" stroke="#0967a4" stroke-width="2.5"/>
+      <rect x="48" y="-25" width="28" height="50" rx="6" fill="#fbe4d7" stroke="#b54814" stroke-width="2.5"/>
+    </g>
+    <path id="arrow" d="M-10 15L0 0L10 15Z"/>
+  </defs>
+  <rect width="1080" height="414" rx="18" fill="#f3f7fa"/>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle" fill="#1a3043" font-size="24">
+    <g transform="translate(180 188)">
+      <text y="-147" font-weight="bold" font-size="26">Geradeaus</text>
+      <use xlink:href="#drive"/>
+      <path d="M-62 0V-64" stroke="#0967a4" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(-62 -76)" fill="#0967a4"/>
+      <text x="-119.66" y="7" font-weight="bold" fill="#0967a4">+4</text>
+      <path d="M62 0V-64" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(62 -76)" fill="#b54814"/>
+      <text x="119.66" y="7" font-weight="bold" fill="#b54814">+4</text>
+      <text y="100">v = 0,13134 m/s</text>
+      <text y="137" fill="#006c4e">Ω = 0 rad/s</text>
+    </g>
+    <g transform="translate(540 188)">
+      <text y="-147" font-weight="bold" font-size="26">Linksdrehung</text>
+      <use xlink:href="#drive"/>
+      <path d="M-62 0V26" stroke="#0967a4" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(-62 38) rotate(180)" fill="#0967a4"/>
+      <text x="-119.66" y="7" font-weight="bold" fill="#0967a4">−2</text>
+      <path d="M62 0V-26" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(62 -38)" fill="#b54814"/>
+      <text x="119.66" y="7" font-weight="bold" fill="#b54814">+2</text>
+      <text y="100">v = 0 m/s</text>
+      <text y="137" fill="#006c4e">Ω = 0,737865 rad/s</text>
+    </g>
+    <g transform="translate(900 188)">
+      <text y="-147" font-weight="bold" font-size="26">Linksbogen</text>
+      <use xlink:href="#drive"/>
+      <path d="M-62 0V-26" stroke="#0967a4" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(-62 -38)" fill="#0967a4"/>
+      <text x="-119.66" y="7" font-weight="bold" fill="#0967a4">+2</text>
+      <path d="M62 0V-102" stroke="#b54814" stroke-width="7"/>
+      <use xlink:href="#arrow" transform="translate(62 -114)" fill="#b54814"/>
+      <text x="119.66" y="7" font-weight="bold" fill="#b54814">+6</text>
+      <text y="100">v = 0,13134 m/s</text>
+      <text y="137" fill="#006c4e">Ω = 0,737865 rad/s</text>
+    </g>
+    <g font-size="50" font-weight="bold" fill="#456074">
+      <text x="360" y="203">+</text>
+      <text x="720" y="203">=</text>
+    </g>
+    <path d="M28 354H1052" stroke="#c5d3df" stroke-width="2"/>
+    <text x="540" y="391" font-size="22">Raddrehzahlen in rad/s · Die Pfeillänge zeigt den Betrag. Vorwärts ist oben.</text>
+  </g>
+</svg>

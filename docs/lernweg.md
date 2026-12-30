@@ -2,7 +2,7 @@
 
 [Startseite](../README.md) · [Anwenderdokumentation](anwenderdoku.md) · [Entwicklerdokumentation](entwicklerdoku.md) · [Lokale Tests](konventionen/Python-C-Cpp-lokal-testen-mit-Git.md)
 
-**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenprobe in Abschnitt 9 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und die Bewegung nachrechnen.
+**Lernziel** — Du kannst erklären, wann ein Vorwärtsfahrwunsch übernommen wird und warum eine Zeitüberschreitung erst beim nächsten Aufruf wirksam wird. Bis einschließlich Abschnitt 6 brauchst du einen C17-Compiler und Make. Die Odometrie in Abschnitt 7 und die Gegenproben in den Abschnitten 9 und 10 verwenden zusätzlich C++17. Zum Schluss kannst du aus einem Fahrwunsch beide Raddrehzahlen herleiten und die Bewegung nachrechnen.
 
 ## 1. Was kommt überhaupt an?
 
@@ -217,9 +217,60 @@ make lernen4 FALL=V02
 
 [V01](../tests/test_motion.cpp) integriert den Bogen mit der [Odometrie](../src/odometry.cpp) aus Abschnitt 7. Vom Ursprung aus ergibt die Kreisgeometrie $x = 0{,}178 \sin(1) \approx 0{,}149782$ m und $y = 0{,}178 (1-\cos(1)) \approx 0{,}081826$ m. V02 prüft 1 323 Kombinationen gegen die direkt berechnete Bewegung. Für die Schätzung am echten Fahrzeug brauchst du gemessene Drehzahlen oder Ticks.
 
-## 10. Ergebnisse prüfen und weiterlernen
+## 10. Vorwärtskinematik für den Differentialantrieb
 
-Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. `make lernen4` ergänzt 20 Kinematikfälle und zwei Gegenproben. Führe anschließend `make check` für alle vier Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
+**1. Vorhersagen.** Decke die rechte Zeichnung ab. Beide Räder drehen sich zunächst mit 4 rad/s. Jetzt wird das linke um 2 rad/s langsamer, das rechte um 2 rad/s schneller. Was geschieht mit der Geschwindigkeit der Achsmitte? In welche Richtung zeigt die Fahrzeugnase nach einem kurzen Zeitintervall?
+
+![Ein Linksbogen lässt sich in Geradeausfahrt und Linksdrehung zerlegen.](../images/vorwaertskinematik.svg)
+
+**2. Ausführen und nachrechnen.**
+
+```sh
+make run-vorwaertskinematik
+./bin/forward_demo 2 6
+./bin/forward_demo 6 2
+make lernen5 FALL=F04
+```
+
+Multipliziere die Raddrehzahlen mit dem Radius von 0,032835 m. Links erhältst du 0,065670 m/s, rechts 0,197010 m/s. An der Achsmitte liegt der Mittelwert. Pro Sekunde legt das rechte Rad 0,131340 m mehr zurück als das linke. Die Spurweite beträgt 0,178 m.
+
+$$
+v = \frac{0{,}065670+0{,}197010}{2}\,\mathrm{m/s}
+= 0{,}131340\,\mathrm{m/s}, \qquad
+\Omega = \frac{0{,}197010-0{,}065670}{0{,}178}\,\mathrm{rad/s}
+\approx 0{,}737865\,\mathrm{rad/s}.
+$$
+
+Beim Vertauschen der beiden Räder bleibt die Summe gleich. Die Differenz wechselt ihr Vorzeichen. Probiere anschließend `-2 2` und `0 4`. Markiere für beide Fälle den Drehpunkt. Für $\Omega \ne 0$ ist sein seitlicher Abstand mit Vorzeichen $v/\Omega$. Bei Geradeausfahrt entfällt die Division.
+
+**3. Den Signalweg verfolgen.** In [F14](../tests/test_forward.c) trägt `0x210` die acht Bytes `00 00 00 40 00 00 C0 40`. Der [Decoder](../src/can_decode.c) liefert nach erfolgreicher Prüfung +2 und +6 rad/s. Damit kannst du die [Vorwärtskinematik](../src/diff_drive.c) direkt aufrufen. Bei einer falschen Länge in F15 löscht der Decoder beide Felder. Woran erkennst du, dass du daraus keinen Stillstand ableiten kannst?
+
+**4. Eine Eingabe ändern.**
+
+```sh
+./bin/forward_demo --ticks 10 10 20
+./bin/forward_demo --ticks 10 9 20
+./bin/forward_demo --ticks 10 9 40
+make lernen5 FALL=F20
+```
+
+Je Rad teilst du die Tickdifferenz durch die Zahl der Ticks pro Umdrehung, multiplizierst mit $2\pi$ und teilst durch die gemeinsame Zeit in Sekunden. Bei zehn Ticks in 20 ms ergeben sich links $2\pi \cdot 10/(748{,}6 \cdot 0{,}020) \approx 4{,}196624$ rad/s und rechts mit 747,2 Ticks pro Umdrehung etwa 4,204487 rad/s. Das erklärt den kleinen positiven Wert in F16.
+
+| Ticks links und rechts | Dauer | $v$ in m/s | $\Omega$ in rad/s |
+| --- | ---: | ---: | ---: |
+| 10 und 10 | 20 ms | 0,137925 | +0,001450 |
+| 10 und 9 | 20 ms | 0,131023 | −0,076108 |
+| 10 und 9 | 40 ms | 0,065511 | −0,038054 |
+
+Wenn du die Tickzahlen beibehältst und die Messzeit verdoppelst, halbieren sich beide Geschwindigkeiten. Die Radwege bleiben gleich. F20 zeigt für die zweite Zeile den ersten Filterschritt von PID-01. Bei einem Startwert von null bleiben zunächst 30 % der beiden Rohwerte. Das ergibt 0,039307 m/s und −0,022832 rad/s. Eine weitere Filterung würde das Ergebnis erneut verändern. Der [Fahrknoten](amr-abgleich.md) sendet auf `0x210` bereits gefilterte Werte.
+
+**5. Eine Gegenprobe entwerfen.** Nimm für den Linksbogen aus Schritt 2 während 80 ms konstante Drehzahlen an. Im Ursprung zeigt die Fahrzeugnase entlang x. Berechne den Gierwinkel $\psi = \Omega \cdot 0{,}080\,\mathrm{s} \approx 0{,}0590292$ rad. Bei $R = v/\Omega = 0{,}178$ m erhältst du $x = R\sin(\psi) \approx 10{,}5011$ mm und $y = R(1-\cos(\psi)) \approx 0{,}3100$ mm. Die 80 ms sind hier ein angenommenes Intervall zwischen zwei Telegrammen. Für die momentane Gierrate allein brauchst du diese Zeit nicht.
+
+Vergleiche das Ergebnis mit `make lernen5 FALL=B01`. Entwirf dann ein eigenes Tickpaar für [B02](../tests/test_trajectory.cpp) und prüfe mit der Demo, ob sich bei geänderter Zeit die gleiche Lage ergibt. Multipliziere dazu die Geschwindigkeiten mit der jeweiligen Dauer und verwende die Bogenrechnung aus Abschnitt 7.
+
+## 11. Ergebnisse prüfen und weiterlernen
+
+Mit `make lernen2` prüfst du alle 34 Fälle der zweiten Iteration. Mit `make lernen3` folgen die 20 PID-Fälle. `make lernen4` und `make lernen5` ergänzen je 20 C-Fälle und zwei Gegenproben zur inversen Kinematik und zur Vorwärtskinematik. Führe anschließend `make check` für alle fünf Iterationen und die festen Ausgaben aus. Halte in deiner Notiz jeweils die Eingaben, den selbst berechneten Sollwert, den Istwert und die Begründung fest.
 
 **Vom Versuch zum eigenen Code.** Öffne nach `make doku` die [API-Übersicht](api.md) in der erzeugten Fassung unter `bin/doxygen/html/index.html`. Folge `can_decode_distance()` und `can01_command_pct()` zu den Verträgen. Übersetze dann das C17-Beispiel aus Kapitel 3 der [Entwicklerdokumentation](entwicklerdoku.md). Begründe, warum sich die Ausgabe ändert, obwohl die vier Datenbytes gleich bleiben.
 

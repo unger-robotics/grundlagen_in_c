@@ -36,6 +36,14 @@ Verwende pro Intervall genau einen der drei Wege. Nur ein gültiges Ergebnis ent
 
 `make run-kinematik` zeigt Rohwerte und Ziele in rad/s. V01 und V02 verwenden odometry::integrate_speeds() zur idealisierten Gegenrechnung. Für die tatsächliche Lageschätzung werden weiterhin Messwerte benötigt.
 
+## Vom Radpaar zur Fahrzeugbewegung
+
+1. Bilde pro Messung ein zeitgleiches Paar WheelSpeeds. Verwende entweder can_decode_wheels() für `0x210` mit Ergebnis CAN_DECODE_OK oder diff_drive_speeds_from_ticks() mit zwei Zählerdifferenzen und einer Dauer zwischen 0,001 und 0,1 s. Das CAN-Paar ist bereits kalibriert und gefiltert.
+2. diff_drive_amr_velocity() prüft je Rad den Bereich ±50 rad/s und liefert in DriveVelocity die Längsgeschwindigkeit der Achsmitte in m/s und die Gierrate in rad/s. Vorwärts und Linksdrehung sind positiv. Prüfe den Rückgabewert vor der Verwendung. Fehler und gültiger Stillstand ergeben beide ein Nullpaar.
+3. diff_drive_forward() rechnet mit einer frei gewählten DriveGeometry ohne AMR-Grenze. Das Ergebnis ist unabhängig von Motorlimit und Stoppschwellen. Für eine Lage über ein Zeitintervall nutze die Odometrie.
+
+`make run-vorwaertskinematik` zeigt beide Signalquellen. Vergleiche `make lernen5 FALL=F16` und `make lernen5 FALL=F20` für die Kalibrierung und den Messfilter. `make test-bahn` prüft die Lage aus Drehzahlen und Ticks.
+
 ## Rechnen und Speicher verwalten
 
 `make run-test-bibliothek` prüft unter anderem die Fehlergrenzen von fac() und potenziere(). Für die verkettete Liste prüft `make run-test-speicher` das Einfügen mit liste_einfuegen() und die Freigabe mit liste_freigeben().

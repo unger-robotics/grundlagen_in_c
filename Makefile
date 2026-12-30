@@ -1,4 +1,4 @@
-# ju -- 29-Dez-26 -- Makefile
+# ju -- 30-Dez-26 -- Makefile
 # GNU Make 3.81 oder neuer. "make lernen" startet CAN-01.
 CC       ?= cc
 CXX      ?= c++
@@ -27,8 +27,8 @@ CXXFLAGS += -std=$(CXX_STD) $(WARN) -g -O0 $(SAN)
 C_BINS   := $(patsubst src/c/%.c,$(BIN)/%,$(wildcard src/c/*.c))
 CPP_BINS := $(patsubst src/cpp/%.cpp,$(BIN)/%,$(wildcard src/cpp/*.cpp))
 C_TESTS  := $(addprefix $(BIN)/,test_can01 test_can_decode test_ring_buffer test_median_filter \
-  test_pid test_kinematics)
-CPP_TESTS := $(BIN)/test_odometry $(BIN)/test_motion
+  test_pid test_kinematics test_forward)
+CPP_TESTS := $(BIN)/test_odometry $(BIN)/test_motion $(BIN)/test_trajectory
 BINS     := $(C_BINS) $(CPP_BINS) $(C_TESTS) $(CPP_TESTS)
 ifneq ($(words $(BINS)),$(words $(sort $(BINS))))
 $(error Gleicher Programmname in mehreren Quellen. Bitte eindeutige Dateinamen wählen)
@@ -47,21 +47,24 @@ $(BIN)/test_ring_buffer: src/ring_buffer.c include/ring_buffer.h
 $(BIN)/test_can_decode: src/can01.c include/can01.h
 $(BIN)/sensor_demo $(BIN)/test_median_filter: src/can01.c include/can01.h \
   src/ring_buffer.c include/ring_buffer.h src/median_filter.c include/median_filter.h
-$(BIN)/odometry_demo $(BIN)/test_odometry $(BIN)/test_motion: \
+$(BIN)/odometry_demo $(BIN)/test_odometry $(BIN)/test_motion $(BIN)/test_trajectory: \
   src/odometry.cpp include/odometry.hpp include/drive_calibration.h include/can_decode.h include/can01.h
-$(BIN)/pid_demo $(BIN)/test_pid $(BIN)/test_kinematics: src/wheel_pid.c src/wheel_control.c \
+$(BIN)/pid_demo $(BIN)/test_pid $(BIN)/test_kinematics $(BIN)/test_forward: \
+  src/wheel_pid.c src/wheel_control.c \
   include/wheel_pid.h include/wheel_control.h include/drive_calibration.h include/can_decode.h include/can01.h
 $(BIN)/test_pid: src/can01.c
 
-# Die C++-Gegenprobe integriert genau die Radziele aus dem C-Modul.
-$(BIN)/kinematics_demo $(BIN)/pid_demo $(BIN)/test_kinematics $(BIN)/test_motion: \
-  $(BIN)/diff_drive.o include/diff_drive.h
+# KIN-01, KIN-02 und PID-01 nutzen dieselbe Geometrie und Encoderumrechnung.
+$(BIN)/kinematics_demo $(BIN)/pid_demo $(BIN)/test_kinematics $(BIN)/test_motion \
+$(BIN)/test_pid $(BIN)/forward_demo $(BIN)/test_forward $(BIN)/test_trajectory: \
+  $(BIN)/diff_drive.o include/diff_drive.h include/can_decode.h include/can01.h
 $(BIN)/diff_drive.o: src/diff_drive.c include/diff_drive.h include/drive_calibration.h \
-  include/can_decode.h include/can01.h Makefile | $(BIN)
+  include/wheel_pid.h include/can_decode.h include/can01.h Makefile | $(BIN)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o "$@"
 
 # Der C++-Build nutzt den gleichen, als C übersetzten Decoder wie die C-Programme.
-$(BIN)/sensor_demo $(BIN)/odometry_demo $(BIN)/test_can_decode \
+$(BIN)/sensor_demo $(BIN)/odometry_demo $(BIN)/test_can_decode $(BIN)/forward_demo \
+$(BIN)/test_forward $(BIN)/test_trajectory \
 $(BIN)/test_median_filter $(BIN)/test_odometry: $(BIN)/can_decode.o include/can_decode.h include/can01.h
 $(BIN)/can_decode.o: src/can_decode.c include/can_decode.h include/can01.h Makefile | $(BIN)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o "$@"
@@ -88,6 +91,7 @@ run-can01: run-can01_demo
 run-sensoren: run-sensor_demo
 run-odometrie: run-odometry_demo
 run-kinematik: run-kinematics_demo
+run-vorwaertskinematik: run-forward_demo
 run-pid: run-pid_demo
 run-pid-d: $(BIN)/pid_demo
 	@./$< --with-d
@@ -107,10 +111,10 @@ amr-abgleich:
 	  tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	  $(CC) $(CPPFLAGS) $(CFLAGS) -c src/wheel_pid.c -o "$$tmp/pid.o"; \
 	  $(CC) $(CPPFLAGS) $(CFLAGS) -c src/wheel_control.c -o "$$tmp/control.o"; \
-	  $(CXX) $(CPPFLAGS) $(CXXFLAGS) -I"$(AMR_DRIVE_INCLUDE)" tests/pid_reference.cpp \
-	    "$$tmp/pid.o" "$$tmp/control.o" -o "$$tmp/abgleich"; \
-	  "$$tmp/abgleich"; \
 	  $(CC) $(CPPFLAGS) $(CFLAGS) -c src/diff_drive.c -o "$$tmp/drive.o"; \
+	  $(CXX) $(CPPFLAGS) $(CXXFLAGS) -I"$(AMR_DRIVE_INCLUDE)" tests/pid_reference.cpp \
+	    "$$tmp/pid.o" "$$tmp/control.o" "$$tmp/drive.o" -o "$$tmp/abgleich"; \
+	  "$$tmp/abgleich"; \
 	  $(CXX) $(CPPFLAGS) $(CXXFLAGS) -isystem "$(AMR_DRIVE_INCLUDE)" tests/kinematics_reference.cpp \
 	    "$$tmp/drive.o" -o "$$tmp/kinematik"; \
 	  "$$tmp/kinematik"
@@ -131,10 +135,24 @@ test-pid: $(BIN)/test_pid
 test-kinematik: $(BIN)/test_kinematics
 test-bewegung: $(BIN)/test_motion
 TESTS4 := test-kinematik test-bewegung
-$(TESTS2) test-pid $(TESTS4):
+test-vorwaertskinematik: $(BIN)/test_forward
+test-bahn: $(BIN)/test_trajectory
+TESTS5 := test-vorwaertskinematik test-bahn
+$(TESTS2) test-pid $(TESTS4) $(TESTS5):
 	@"./$<" $(if $(FALL),"$$FALL")
 
 # Bei einem Einzelfall nur das zugehörige Prüfprogramm aufrufen.
+ifeq ($(strip $(FALL)),)
+lernen5: $(TESTS5)
+else ifneq ($(filter F%,$(FALL)),)
+lernen5: test-vorwaertskinematik
+else ifneq ($(filter B%,$(FALL)),)
+lernen5: test-bahn
+else
+lernen5:
+	@echo "Unbekannter Testfall. Erlaubt sind F und B mit Fallnummer." >&2; exit 2
+endif
+
 ifeq ($(strip $(FALL)),)
 lernen4: $(TESTS4)
 else ifneq ($(filter K%,$(FALL)),)
@@ -163,13 +181,15 @@ endif
 
 # Die Gesamtprüfung führt die neuen Gruppen immer vollständig aus.
 test-c: test-can01 $(C_TESTS) $(BIN)/test-bibliothek $(BIN)/test-speicher $(BIN)/datei-io \
-  $(BIN)/kinematics_demo
+  $(BIN)/kinematics_demo $(BIN)/forward_demo
 	@./$(BIN)/test_can_decode
 	@./$(BIN)/test_ring_buffer
 	@./$(BIN)/test_median_filter
 	@./$(BIN)/test_pid
 	@./$(BIN)/test_kinematics
+	@./$(BIN)/test_forward
 	@sh tests/test_kinematics_cli.sh "$(CURDIR)/$(BIN)/kinematics_demo"
+	@sh tests/test_forward_cli.sh "$(CURDIR)/$(BIN)/forward_demo"
 	@./$(BIN)/test-bibliothek
 	@./$(BIN)/test-speicher
 	@sh tests/test_datei.sh "$(CURDIR)/$(BIN)/datei-io"
@@ -177,6 +197,7 @@ test-c: test-can01 $(C_TESTS) $(BIN)/test-bibliothek $(BIN)/test-speicher $(BIN)
 test-cpp: $(CPP_TESTS) $(BIN)/class-person-v02 $(BIN)/vererbung
 	@./$(BIN)/test_odometry
 	@./$(BIN)/test_motion
+	@./$(BIN)/test_trajectory
 	@sh tests/test_datei.sh "$(CURDIR)/$(BIN)/class-person-v02"
 	@./$(BIN)/vererbung
 
@@ -225,11 +246,11 @@ namen:
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
 	  src/can01.c src/can_decode.c src/ring_buffer.c src/median_filter.c src/liste.c \
 	  src/wheel_pid.c src/wheel_control.c src/c/pid_demo.c \
-	  src/diff_drive.c src/c/kinematics_demo.c \
+	  src/diff_drive.c src/c/kinematics_demo.c src/c/forward_demo.c \
 	  src/c/can01_demo.c src/c/sensor_demo.c tests/test_*.c -- -std=c17 $(CPPFLAGS)
 	$(CLANG_TIDY) --config-file=tests/konventionen/namen.yaml \
 	  src/odometry.cpp src/cpp/odometry_demo.cpp tests/test_odometry.cpp tests/test_motion.cpp \
-	  -- -std=c++17 $(CPPFLAGS)
+	  tests/test_trajectory.cpp -- -std=c++17 $(CPPFLAGS)
 
 doku:
 	@mkdir -p bin/doxygen
@@ -249,4 +270,5 @@ clean:
 .PHONY: lernen2 $(TESTS2) run-sensoren run-odometrie
 .PHONY: lernen3 test-pid run-pid run-pid-d pid-csv pid-diagramm amr-abgleich
 .PHONY: lernen4 $(TESTS4) run-kinematik
+.PHONY: lernen5 $(TESTS5) run-vorwaertskinematik
 .PHONY: format-check namen doku pdf konventionen

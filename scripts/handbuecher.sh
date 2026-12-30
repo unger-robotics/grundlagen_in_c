@@ -1,5 +1,5 @@
 #!/bin/sh
-# ju -- 29-Dez-26 -- handbuecher.sh
+# ju -- 30-Dez-26 -- handbuecher.sh
 # Im eigenen Arbeitsordner darf das Makefile der Vorlage PDFs neben den Quellen erzeugen.
 set -eu
 template_dir=${1:-}
@@ -21,7 +21,7 @@ cp "$template_dir/Makefile" "$work/"
 cp -R "$template_dir/latex" "$work/"
 mkdir "$work/docs" "$work/images"
 cp images/can01-zeitverlauf.svg images/amr-datenfluss.svg images/pid-regelverlauf.svg \
-  images/kinematik-differentialantrieb.svg "$work/images/"
+  images/kinematik-differentialantrieb.svg images/vorwaertskinematik.svg "$work/images/"
 
 # Nur für die Druckfassung werden die mit schmalem geschütztem Leerzeichen
 # verbundenen Messwerte an siunitx übergeben. GitHub zeigt die gleichen Einheiten.

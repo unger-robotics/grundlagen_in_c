@@ -2,9 +2,9 @@
 
 [README](../README.md) · [Rechenweg](lernweg.md) · [Anforderungen](konventionen/Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
-Stand vom 29. Dezember 2026. Die folgenden Pfade beziehen sich auf den lokalen Projektstand `325c98b7ead5` von `amr-autonomy-lab`. Die C- und C++-Übungen laufen eigenständig ohne AMR-Arbeitskopie oder CAN-Adapter.
+Stand vom 30. Dezember 2026. Die folgenden Pfade beziehen sich auf den lokalen Projektstand `325c98b7ead5` von `amr-autonomy-lab`. Die C- und C++-Übungen laufen eigenständig ohne AMR-Arbeitskopie oder CAN-Adapter.
 
-Die [Anwenderdokumentation](anwenderdoku.md) zeigt den Zeitverlauf und zwei Rechenproben. Die [Entwicklerdokumentation](entwicklerdoku.md) ordnet die Werte aus diesem Abgleich den Schnittstellen im [Datenfluss](../images/amr-datenfluss.svg) zu.
+Die [Anwenderdokumentation](anwenderdoku.md) zeigt den Zeitverlauf und Rechenproben zu Regelung und Kinematik. Die [Entwicklerdokumentation](entwicklerdoku.md) ordnet die Werte aus diesem Abgleich den Schnittstellen im [Datenfluss](../images/amr-datenfluss.svg) zu.
 
 ## Welche Werte gelten?
 
@@ -75,6 +75,21 @@ Die Firmware begrenzt die Rechendauer auf 1 bis 100 ms. Die Übung verwirft Fens
 
 Der [Lastversuch](../src/c/pid_demo.c) verwendet ein synthetisches Verzögerungsglied erster Ordnung mit 0,2 s Zeitkonstante. Als Geschwindigkeit bei voller Ansteuerung sind 10 rad/s gewählt, für das belastete rechte Rad 6 rad/s. Es gab keine Messfahrt, keine Änderung der Fahrknoten-Parameter und keine Ansteuerung des MDD3A.
 
+## Welche Bewegung ergibt sich aus den Raddrehzahlen?
+
+Im Fahrknoten 4.3.0 berechnet `controlTask` in `drive_node/src/main.cpp` die Winkelgeschwindigkeiten `ml` und `mr` aus dem gemeinsamen Encoderfenster. Der Code nutzt dieselben Kalibrierwerte wie [KIN-02](../include/drive_calibration.h). Danach verzweigt der Datenweg.
+
+| Quelle und Takt laut `config_drive.h` | Bedeutung | Verwendung in KIN-02 |
+| --- | --- | --- |
+| Encoder und Regelung, nominal 20 ms | `ml` und `mr` vor dem Filter. `shared.ov` enthält den Mittelwert mal Radius, `shared.ow` die Differenz rechts minus links mal Radius durch Spurweite. | `diff_drive_speeds_from_ticks` und dann `diff_drive_amr_velocity` mit den Rohwerten |
+| ROS 2 `odom`, nominal 50 ms | `twist.twist.linear.x` und `twist.twist.angular.z` übernehmen die beiden Größen in m/s und rad/s. | Gleiche Bedeutung wie `DriveVelocity`. Das Lernprojekt führt keinen ROS-Knoten aus. |
+| CAN `0x210`, 80 ms mit 20 ms Versatz | `sendEncoder` erhält `ml_filt` und `mr_filt` nach dem exponentiellen Filter. | Nach `CAN_DECODE_OK` direkt `diff_drive_amr_velocity` aufrufen. Die Tickkalibrierung ist bereits enthalten. |
+| CAN `0x201`, 40 ms | `sendOdomHeading` überträgt den Gierwinkel in rad und die Längsgeschwindigkeit. | Der erste Wert ist ein Winkel. Für die Gierrate verwendet die Übung das Radpaar aus `0x210`. |
+
+**Beispiel für den Filtereinfluss.** [F20](../tests/test_forward.c) verwendet 10 Ticks links und 9 rechts in 20 ms. Roh ergeben sich 0,131023 m/s und −0,076108 rad/s. Der erste Filterschritt ab null ergibt 0,039307 m/s und −0,022832 rad/s. Der Fall demonstriert die Rechenstufe mit simulierten Eingaben. Er legt keine Aussendung zu diesem Zeitpunkt fest.
+
+**Geschwindigkeit und Lage.** Der Fahrknoten übergibt die Rohwerte an `DiffDriveKinematics::updateOdometry` in `include/diff_drive_kinematics.hpp`. Er aktualisiert zuerst den Gierwinkel, führt ihn in den Bereich von −π bis +π zurück und verwendet den Endwinkel für den Wegschritt. Die [C++-Übung](../src/odometry.cpp) integriert bei konstanten Drehzahlen den Kreisbogen und zählt den Winkel fortlaufend. Bei Kurven weichen die Ortskoordinaten der beiden Verfahren daher auch bei gleichen Geschwindigkeiten voneinander ab.
+
 ## Was wurde geprüft?
 
 **Vorhandener Prüfstandslauf.** `validation/P-CAN2/20261227_1605_K2b/auswertung.md` weist in 600 s alle 6 000 erwarteten Rahmen für `0x110` und alle 7 500 für `0x210` aus. Laut zugehöriger `README.md` war der Roboter aufgebockt und erhielt keinen Fahrbefehl. Die Messung belegt Kennungen und Sendetakt. Die Kalibrierwerte stammen aus der Fahrkonfiguration. Der Lauf verwendete Drive 4.3.0 und Sensor 3.3.0, die geprüften Konfigurationsdateien tragen 4.3.0 und 3.4.1.
@@ -89,4 +104,6 @@ Der zweite Lauf `make run-pid-d` der Simulation verwendet Kd = 0,01 s²/rad als 
 
 **Kinematikvergleich vom 29. Dezember 2026.** `make amr-abgleich` ruft zusätzlich den [Kinematiktest](../tests/kinematics_reference.cpp) auf. Er vergleicht 2 025 Paare mit der Originalfunktion `computeMotorSpeeds`. Die 45 Werte je Achse umfassen je 41 gleichmäßig verteilte Werte von −0,5 bis 0,5 m/s bzw. −2 bis 2 rad/s sowie je ±0,009 und ±0,01. Für 10 125 Zielpaare werden Stopp und Motorlimit (−1, 0, 50, 100 und 101 %) anhand von `main.cpp` nachgerechnet. Die Hauptschleife selbst läuft dabei nicht. Die größte absolute Differenz lag bei rund 0,00000191 rad/s, die Prüftoleranz beträgt 0,000005 rad/s. Die C17-Funktion verwendet für Zwischenwerte `double`, der Fahrknoten `float`.
 
-**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make lernen3` prüft zusätzlich die Regelung in P01–P20. `make lernen4` prüft 20 Fälle zur Kinematik und zwei ideale Bewegungsvergleiche. `make check` vergleicht auch die festen Ausgaben von [PID-01](../tests/erwartet/pid_demo.txt) und [KIN-01](../tests/erwartet/kinematics_demo.txt).
+**Vorwärtskinematik vom 30. Dezember 2026.** Der [lokale Vergleich](../tests/kinematics_reference.cpp) prüft alle 10 201 Paare von −50 bis +50 rad/s in ganzzahligen Schritten. Für die nachgerechneten Ausdrücke von `shared.ov` und `shared.ow` aus `main.cpp` betrugen die maximalen Abweichungen 0 m/s und rund 0,00000191 rad/s. Die Toleranzen liegen bei 0,0000002 m/s und 0,000003 rad/s. Für jedes Paar führt der Test zusätzlich die Originalfunktion `updateOdometry` ab dem Ursprung einmal für 20 ms aus. Er vergleicht die Endwinkelrechnung aus KIN-02 mit dem Ergebnis im Header, mit Toleranzen von 0,00000001 m je Koordinate und 0,0000001 rad. Die Firmware-Hauptschleife und die Hardware waren nicht beteiligt.
+
+**Wiederholbare Übungen.** `make lernen2` verwendet die im Lernprojekt hinterlegten Testdaten. D05 prüft den Echoausfall, D06 fremde Rahmen, D10 eine ungültige Drehzahl, M07 die Empfangslücke, O09 die CAN-Drehung, O10 und O11 die Kalibrierung und O12 die Zeitabhängigkeit. `make lernen3` prüft zusätzlich die Regelung in P01–P20. `make lernen4` prüft 20 Fälle zur Kinematik und zwei ideale Bewegungsvergleiche. `make lernen5` prüft 20 Fälle zur Vorwärtskinematik und zwei [Bahnvergleiche](../tests/test_trajectory.cpp). `make check` vergleicht auch die festen Ausgaben von [PID-01](../tests/erwartet/pid_demo.txt), [KIN-01](../tests/erwartet/kinematics_demo.txt) und [KIN-02](../tests/erwartet/forward_demo.txt).

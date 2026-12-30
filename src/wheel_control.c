@@ -1,7 +1,6 @@
-// ju -- 29-Dez-26 -- wheel_control.c
+// ju -- 30-Dez-26 -- wheel_control.c
 #include "wheel_control.h"
-#include "can_decode.h"
-#include "drive_calibration.h"
+#include "diff_drive.h"
 #include <math.h>
 #include <stddef.h>
 
@@ -17,14 +16,9 @@ WheelPwm wheel_control_pwm(float control_ratio) {
                     .motor_counts = (int16_t)(sign * motor)};
 }
 
-static bool observe_wheel(WheelLoop *wheel, int32_t ticks, float ticks_per_rev, float target_radps,
-                          float elapsed_s) {
-  const float turn_rad = 6.283185307179586F;
-  const float raw_radps = ((float)ticks / ticks_per_rev) * turn_rad / elapsed_s;
-  // Plausibilitätsgrenze der Übung aus dem Signalkatalog. Die Quelle bleibt der lokale Encoder.
+static bool observe_wheel(WheelLoop *wheel, float raw_radps, float target_radps, float elapsed_s) {
   if (!isfinite(target_radps) || fabsf(target_radps) > CAN_WHEEL_LIMIT_RADPS ||
-      fabsf(raw_radps) > CAN_WHEEL_LIMIT_RADPS || !isfinite(wheel->measured_radps) ||
-      !isfinite(wheel->setpoint_radps))
+      !isfinite(wheel->measured_radps) || !isfinite(wheel->setpoint_radps))
     return false;
 
   // Die EMA dämpft die Quantisierung der kurzen Zählfenster.
@@ -57,12 +51,11 @@ bool wheel_control_step(WheelControl *drive, WheelPidGains gains, WheelControlIn
     return false;
   // Ein ungültiges Rad darf keine halbe Aktualisierung des Antriebs hinterlassen.
   WheelControl next = *drive;
-  if (!input.has_ticks || !isfinite(input.elapsed_s) || input.elapsed_s < WHEEL_PID_MIN_STEP_S ||
-      input.elapsed_s > WHEEL_PID_MAX_STEP_S || !wheel_pid_valid_gains(gains) ||
-      !observe_wheel(&next.left, input.left_ticks, (float)AMR_LEFT_TICKS_PER_REV,
-                     input.left_target_radps, input.elapsed_s) ||
-      !observe_wheel(&next.right, input.right_ticks, (float)AMR_RIGHT_TICKS_PER_REV,
-                     input.right_target_radps, input.elapsed_s)) {
+  WheelSpeeds raw;
+  if (!input.has_ticks || !wheel_pid_valid_gains(gains) ||
+      !diff_drive_speeds_from_ticks(input.left_ticks, input.right_ticks, input.elapsed_s, &raw) ||
+      !observe_wheel(&next.left, raw.left_radps, input.left_target_radps, input.elapsed_s) ||
+      !observe_wheel(&next.right, raw.right_radps, input.right_target_radps, input.elapsed_s)) {
     *drive = (WheelControl){0};
     return false;
   }

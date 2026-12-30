@@ -6,7 +6,7 @@ tags: [C17, C++17, CAN, PID, Kinematik, Robotik]
 
 # Anwenderdokumentation
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-29
+**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-30
 
 ## 1 Den ersten Test starten
 
@@ -176,29 +176,50 @@ make lernen4 FALL=V01
 
 <!-- Seitenumbruch -->
 
-## 7 Fehler finden und Fortschritt festhalten
+## 7 Aus zwei Drehzahlen die Bewegung ablesen
 
-**Welcher Befehl passt zur Aufgabe?**
+Links dreht das Rad mit 2 rad/s, rechts mit 6 rad/s. In welche Richtung fährt der AMR? Schätze zuerst, ob er dabei schneller vorankommt als mit 4 rad/s an beiden Rädern.
+
+```sh
+make run-vorwaertskinematik
+./bin/forward_demo 2 6
+./bin/forward_demo 6 2
+./bin/forward_demo --ticks 10 10 20
+make lernen5 FALL=F16
+```
+
+![Für jeden Pfeil im rechten Bild addierst du die beiden gleichfarbigen Werte.](../images/vorwaertskinematik.svg)
+
+**Lies die Spalten von links nach rechts.** Auf die beiden Raddrehzahlen folgen die Geschwindigkeit der Achsmitte $v$ und die Gierrate $\Omega$. Die Demo rechnet mit Beispieldaten ohne Schlupf. Gib Dezimalzahlen mit Punkt ein.
+
+**Der Mittelwert bestimmt das Tempo.** Beide Radpaare haben den Mittelwert 4 rad/s. Multipliziert mit dem Radradius von 0,032835 m ergibt das jeweils **0,13134 m/s**.
+
+**Die Differenz bestimmt die Drehung.** Rechts minus links ergibt 4 rad/s. Multipliziere mit dem Radius und teile durch die Spurweite von 0,178 m. Das ergibt **+0,737865 rad/s** nach links. Vertausche die Räder. Nur die Gierrate wechselt das Vorzeichen.
+
+**Warum ergibt zehn gegen zehn einen kleinen Bogen?** Mit `--ticks` gibst du ganze Zuwächse links und rechts und die gemeinsame Messzeit in Millisekunden ein. Rechts genügen 747,2 Ticks pro Umdrehung, links braucht es 748,6 (Unger 2026b). In 20 ms ergeben sich 0,137925 m/s und +0,001450 rad/s. **F16** prüft genau diesen Fall.
+
+Die Übung akzeptiert je Rad bis zu ±50 rad/s und Messfenster von 1 bis 100 ms. Die Zeile `CAN 0x210` enthält bereits gefilterte Drehzahlen. Gib sie direkt als Radpaar ein.
+
+<!-- Seitenumbruch -->
+
+## 8 Fehler finden und Fortschritt festhalten
 
 | Ziel | Befehl |
 | --- | --- |
 | Ein C-Beispiel starten | `make run-array` |
-| Telegramm dekodieren | `make lernen2 FALL=D01` |
-| Alle 34 Fälle der zweiten Übung prüfen | `make lernen2` |
-| Alle 20 Reglerfälle prüfen | `make lernen3` |
-| Alle 22 Fälle zur Kinematik prüfen | `make lernen4` |
+| CAN-01 (T, Z, E) | `make lernen` |
+| Telegramme, Filter und Odometrie (D, R, M, O) | `make lernen2` |
+| Raddrehzahlen regeln (P) | `make lernen3` |
+| Inverse Kinematik (K, V) | `make lernen4` |
+| Vorwärtskinematik (F, B) | `make lernen5` |
 | 200 Regelschritte als CSV anzeigen | `make -s pid-csv` |
 | Alle Beispiele und Vergleiche prüfen | `make check` |
 
-**Fehler eingrenzen**
-
 - **Make findet kein Ziel.** Prüfe mit `pwd` und `ls`, ob du im Projektordner mit dem Makefile bist. Bei `O10` steht zuerst der Buchstabe O, am Ende die Ziffer Null.
-- **Unbekannter Fall.** T, Z und E gehören zu `make lernen`. D, R, M und O gehören zu `make lernen2`. P gehört zu `make lernen3`, K und V zu `make lernen4`.
+- **Unbekannter Fall.** Wähle den Befehl nach dem ersten Buchstaben in der Tabelle. Für B01 lautet er `make lernen5 FALL=B01`.
 - **Ausgabe weicht ab.** Bei `make vergleich-pid_demo` steht ein Minus vor der erwarteten Zeile und ein Plus vor der aktuellen. Prüfe den ersten Unterschied.
 
-**Lernboard benutzen**
-
-Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Inverse Kinematik**. Kopiere den Befehl einer Karte ins Terminal. Notiere Vorhersage und Ergebnis und verschiebe die Karte in **Erledigt**.
+**Lernboard.** Öffne `kanban_board.html` im Browser. Wähle **Kanban** und **Vorwärtskinematik**. Führe den Befehl einer Karte aus. Notiere Vorhersage und Ergebnis. Verschiebe die Karte in **Erledigt**.
 
 Das Board speichert den Fortschritt im Browserprofil. **Als PDF exportieren** öffnet den Druckdialog. **Zuruecksetzen** verwirft nach Bestätigung deine Änderungen am Board.
 
@@ -208,4 +229,4 @@ Codex (2026). *Lastversuch.* Simulation mit `src/c/pid_demo.c`, 29.12.2026.
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
-Unger, J. (2026b). *AMR-Fahrknoten 4.3.0.* Lokale Konfiguration `config_drive.h`, `motor_pwm.hpp` und `diff_drive_kinematics.hpp`, Stand `325c98b7ead5`.
+Unger, J. (2026b). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `motor_pwm.hpp`, `diff_drive_kinematics.hpp` und `main.cpp`, Stand `325c98b7ead5`.

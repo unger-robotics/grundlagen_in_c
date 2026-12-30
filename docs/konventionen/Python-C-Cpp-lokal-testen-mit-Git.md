@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -77,6 +77,26 @@ Vergleiche bei Änderungen zuerst die zehn Zeilen der [Sollausgabe](../../tests/
 
 `make amr-abgleich` prüft zusätzlich zur Regelung 2 025 rohe Drehzahlpaare und 10 125 skalierte Zielpaare mit dem [lokalen Fahrknoten](../amr-abgleich.md). Dabei gilt eine absolute Toleranz von 0,000005 rad/s. Beim Kinematikvergleich werden die externen Firmwareheader als Systemheader eingebunden. Für die eigenen Quellen bleibt `-Werror` aktiv.
 
+### Fünfte Iteration ausführen
+
+```sh
+make lernen5
+make lernen5 FALL=F06
+make lernen5 FALL=F16
+make lernen5 FALL=F20
+make lernen5 FALL=B01
+make run-vorwaertskinematik
+./bin/forward_demo 2 6
+./bin/forward_demo --ticks 10 10 20
+make vergleich-forward_demo
+```
+
+`make lernen5` führt [F01–F20](../../tests/test_forward.c) und [B01–B02](../../tests/test_trajectory.cpp) aus. F06 prüft das langsame Ausrollen. F16 prüft die Kalibrierung je Rad. F20 vergleicht Rohwerte und den ersten Filterschritt. B01 rechnet den Kreisbogen unabhängig nach. B02 prüft in 5 043 Fenstern, dass dieselben Ticks bei verschiedener Dauer zur selben Endlage führen. Eine unbekannte Nummer wie `F21` oder eine fremde Gruppe wie `V01` muss fehlschlagen.
+
+Rechne für die [Sollausgabe](../../tests/erwartet/forward_demo.txt) zuerst den Mittelwert und die Differenz der Umfangsgeschwindigkeiten nach. Der [Lernweg](../lernweg.md) erklärt die Vorzeichen. Der [Eingabetest](../../tests/test_forward_cli.sh) prüft in `make test-c` beide Aufrufarten. Die Demo liefert Status 0 bei Erfolg, 1 für Werte außerhalb des zugelassenen Bereichs und 2 bei einem fehlerhaften Aufruf wie `2,0 6`, `2 nan` oder `--ticks 1.5 2 20`.
+
+`make amr-abgleich` prüft zusätzlich 10 201 Radpaare anhand der Geschwindigkeitsformeln aus `controlTask` und je eines Schritts der Originalfunktion `updateOdometry`. Die [Vergleichsgrenzen](../amr-abgleich.md) beziehen sich auf die Rechengenauigkeit bei simulierten Eingaben.
+
 ## 2. Prüfungen gezielt auswählen
 
 | Befehl | Umfang |
@@ -90,12 +110,15 @@ Vergleiche bei Änderungen zuerst die zehn Zeilen der [Sollausgabe](../../tests/
 | `make test-pid` | PID-01 mit P01–P20, beide Drehrichtungen, Last, Fehler, Stopp und Wiederanlauf |
 | `make test-kinematik` | K01–K20 von der reinen Geometrie bis zur Kopplung mit PID-01 |
 | `make test-bewegung` | V01 und V02, ideale Radziele mit der Odometrie integrieren |
+| `make test-vorwaertskinematik` | F01–F20 einschließlich Decoder, Encoder und Messfilter |
+| `make test-bahn` | B01 und B02, Radpaare und Zählerdifferenzen mit der Odometrie vergleichen |
 | `make test-c` | CAN-01, Decoder, Ringpuffer, Median, Raddrehzahlregelung, Kinematik, Ganzzahlfunktionen, Speicher, Liste und C-Dateiausgabe |
-| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie, Odometrie mit C-Decoder und Gegenprobe mit KIN-01 |
+| `make test-cpp` | Dateiausgabe der Person-Klasse, Polymorphie, Odometrie mit C-Decoder und Gegenproben mit KIN-01 und KIN-02 |
 | `make test` | Beide Testgruppen ausführen |
 | `make vergleich` | Ausgaben mit den [Sollwerten](../../tests/erwartet/) abgleichen |
 | `make vergleich-sensor_demo` | [Rohwert und Anzeige](../../tests/erwartet/sensor_demo.txt) vergleichen |
 | `make vergleich-odometry_demo` | [Encoderprobe und vier CAN-Intervalle](../../tests/erwartet/odometry_demo.txt) vergleichen |
+| `make vergleich-forward_demo` | Zehn Manöver und je ein CAN- und Encoderbeispiel vergleichen |
 | `make vergleich-can01_demo` | Ausschließlich den Zeitverlauf vergleichen |
 | `make check` | Bauen, testen, Ausgaben vergleichen und auch Programme ohne feste Ausgabe starten |
 | `make matrix` | Vollständigen Lauf mit C17/C++17, C23/C++20 und C23/C++23 wiederholen |

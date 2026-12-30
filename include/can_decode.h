@@ -1,4 +1,4 @@
-// ju -- 29-Dez-26 -- can_decode.h
+// ju -- 30-Dez-26 -- can_decode.h
 /** @file
  * @brief AMR-Datenrahmen für den Frontabstand und die Raddrehzahlen. */
 #ifndef GRUNDLAGEN_CAN_DECODE_H
@@ -30,7 +30,7 @@ typedef struct {
   bool is_error;    ///< Fehlermeldung statt Datenrahmen.
 } CanFrame;
 
-/** Bereits vom Fahrknoten kalibrierte und geglättete Winkelgeschwindigkeiten. */
+/** Synchrones Messpaar. Auf 0x210 bereits geglättet, aus lokalen Ticks zunächst ungefiltert. */
 typedef struct {
   float left_radps;  ///< Linkes Rad in rad/s, vorwärts positiv.
   float right_radps; ///< Rechtes Rad in rad/s, vorwärts positiv.
@@ -63,7 +63,7 @@ CanDecodeStatus can_decode_distance(const CanFrame *frame, int64_t sample_age_ms
  * @param[out] speeds Links vor rechts, jeweils −50 bis +50 rad/s. Bei Fehler beide null,
  *                    sofern der Ausgabezeiger vorhanden ist.
  * @return CAN_DECODE_OK nur für zwei gültige Werte. Nur dann das Paar verwenden.
- *         Die Dauer des Intervalls muss der Aufrufer aus den Zeitstempeln bestimmen.
+ *         Nur für die Lageintegration ist zusätzlich die Zeit zwischen den Proben nötig.
  */
 CanDecodeStatus can_decode_wheels(const CanFrame *frame, WheelSpeeds *speeds);
 

@@ -3,12 +3,12 @@ titel: "Namenskonventionen: Fahrzeugtechnik und Robotik"
 typ: referenz
 tags: [namen, cpp, python, ros2, misra]
 status: überarbeitet
-datum: 2026-12-29
+datum: 2026-12-30
 ---
 
 # Namenskonventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
+**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Entwicklerdokumentation](../entwicklerdoku.md)
 
 **Leitfrage – Welche Information muss bereits der Name liefern?**
 
@@ -39,7 +39,7 @@ Das [Zeitmodell](../../include/can01.h) trennt den Sendezyklus `CAN01_CYCLE_MS` 
 | [CanFrame](../../include/can_decode.h) | Eingangsrahmen mit getrennter Kennung `id`, tatsächlicher Nutzlänge `length` in Bytes und Nutzdaten `data` |
 | [DistanceRing](../../include/ring_buffer.h) | `oldest` ist der physische Index des ältesten Wertes, `count` die Anzahl belegter Plätze |
 | [median_mm](../../include/median_filter.h) | Abstand für die Anzeige in Millimetern. `distance_mm` bleibt die Rohmessung. |
-| [WheelSpeeds](../../include/can_decode.h) | `left_radps` und `right_radps` sind die gefilterten Winkelgeschwindigkeiten in rad/s auf `0x210` |
+| [WheelSpeeds](../../include/can_decode.h) | `left_radps` und `right_radps` sind die Winkelgeschwindigkeiten in rad/s. Die Quelle bestimmt, ob sie roh aus einem Encoderfenster oder gefiltert aus `0x210` stammen. |
 | `elapsed_s` | Dauer in Sekunden zwischen zwei Zeitstempeln. `sample_age_ms` benennt das Alter einer Messung in Millisekunden. |
 | [odometry::WheelTicks](../../include/odometry.hpp) | `left_ticks` und `right_ticks` sind lokale, gerichtete Zählerdifferenzen im selben Zeitintervall |
 | `left_ticks_per_rev`, `right_ticks_per_rev` | Kalibrierte Ticks je Radumdrehung, für jede Seite getrennt |
@@ -78,6 +78,20 @@ Das Modul [diff_drive](../../include/diff_drive.h) unterscheidet den Wunsch an d
 | `DIFF_DRIVE_STOP_MPS`, `DIFF_DRIVE_STOP_RADPS` | Getrennte Stoppschwellen mit gleichem Zahlenwert und unterschiedlichen Einheiten |
 
 Der [AMR-Fahrknoten](../amr-abgleich.md) liest `linear.x` und `angular.z`. Diese vorgegebenen Feldnamen bleiben an der ROS-Schnittstelle erhalten. Das Lernprojekt übernimmt nur die beiden Zahlen und das separate Motorlimit.
+
+### Von den Rädern zur Fahrzeugbewegung
+
+Die [Vorwärtskinematik](../../include/diff_drive.h) unterscheidet die Bewegungsgrößen einer Messung vom Fahrwunsch. `DriveVelocity` enthält die zwei physikalischen Größen des Fahrzeugs ohne Stellbegrenzung.
+
+| Name | Bedeutung |
+| --- | --- |
+| `diff_drive_forward`, `diff_drive_amr_velocity` | Reine Umrechnung mit freier Geometrie bzw. Berechnung mit Kalibrierung und Bereichsprüfung des AMR |
+| `DriveVelocity.velocity_x_mps` | Aus den Rädern bestimmte Geschwindigkeit der Achsmitte entlang x in m/s |
+| `DriveVelocity.yaw_rate_radps` | Aus der Differenz rechts minus links bestimmte Gierrate um z in rad/s |
+| `diff_drive_speeds_from_ticks` | Umrechnung von `left_ticks` und `right_ticks`, gerichteten Zuwächsen im selben Fenster, in ein Paar `WheelSpeeds` |
+| `elapsed_s`, `elapsed_ms` | Dauer in Sekunden in der C-Schnittstelle, Millisekunden bei der Eingabe in der [Demo](../../src/c/forward_demo.c) |
+
+In [F20](../../tests/test_forward.c) heißen die beiden Paare `raw` und `filtered`. So bleibt die Filterstufe sichtbar. Die Radziele von KIN-01 tragen weiterhin den Zusatz `target`.
 
 Die folgenden Beispiele für ROS 2, C++ und Python zeigen den Transfer in spätere Übungen. Für den lokalen Build werden nur C und C++ benötigt.
 
@@ -231,7 +245,7 @@ def is_within_lane(
 
 ## 4. Automatische Prüfung
 
-`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung, inverse Kinematik und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
+`make namen` lädt die [Namensregeln](../../tests/konventionen/namen.yaml) für clang-tidy. Die Prüfung erfasst CAN-01, Decoder, Ringpuffer, Median, Liste, Odometrie, PID-Kern, Radregelung, inverse Kinematik, Vorwärtskinematik und die zugehörigen neuen Demos, Testprogramme und Header. Die C++-Prüfung läuft mit C++17. Der [Mathematik-Header](../../include/funktionen.h) behält die historisch vereinbarten Namen. `make konventionen` ergänzt Formatierung und Dokumentation.
 
 Die Prüfung erkennt Schreibweisen. Prüfe beim Lesen des Codes zusätzlich das Modulpräfix, die Einheit und die Umrechnung von Rohwerten. Auch `sample_age_ms` kann falsch berechnet sein. Vergleiche bei der [Demo](../../src/c/can01_demo.c) den Empfang bei 3 ms mit dem Aufruf bei 50 ms. Das Alter muss 47 ms betragen.
 

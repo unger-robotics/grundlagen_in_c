@@ -1,10 +1,12 @@
-// ju -- 29-Dez-26 -- diff_drive.h
+// ju -- 30-Dez-26 -- diff_drive.h
 /** @file
- * @brief KIN-01 · Vom Fahrwunsch an der Achsmitte zu zwei gerichteten Radzielen. */
+ * @brief KIN-01 und KIN-02 · Inverse Kinematik und Vorwärtskinematik des Differentialantriebs. */
 #ifndef GRUNDLAGEN_DIFF_DRIVE_H
 #define GRUNDLAGEN_DIFF_DRIVE_H
 
+#include "can_decode.h"
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +36,12 @@ typedef struct {
   float right_target_radps; ///< Rechte Winkelgeschwindigkeit in rad/s.
 } WheelTargets;
 
+/** Bewegung der Achsmitte im Fahrzeugkoordinatensystem bei schlupffreiem Rollen. */
+typedef struct {
+  float velocity_x_mps; ///< Längsgeschwindigkeit in m/s entlang x, vorwärts positiv.
+  float yaw_rate_radps; ///< Gierrate in rad/s um z, von oben gesehen links positiv.
+} DriveVelocity;
+
 /**
  * @brief Liest die gemeinsame Geometrie von Kinematik und Odometrie.
  * @return AMR mit 32,835 mm Radius und 178 mm Spurweite aus drive_calibration.h.
@@ -61,6 +69,38 @@ bool diff_drive_inverse(DriveGeometry geometry, float velocity_x_mps, float yaw_
  *         und die Messwerte für wheel_control_step() verantwortet der Aufrufer.
  */
 bool diff_drive_amr_targets(DriveCommand command, WheelTargets *targets);
+
+/**
+ * @brief Berechnet aus gleichzeitigen Radgeschwindigkeiten die momentane Fahrzeugbewegung.
+ * @param[in] geometry Endlicher positiver Radius und endliche positive Spurweite in m.
+ * @param[in] speeds Endliche Raddrehzahlen in rad/s, vorwärts positiv, ohne AMR-Bereichsgrenze.
+ * @param[out] velocity Bewegung der Achsmitte in m/s und rad/s, bei Fehler beide Werte null,
+ *                      sofern der Zeiger vorhanden ist.
+ * @return true auch bei Stillstand. Bei NULL, ungültigen Werten oder Überlauf false.
+ *         Die Berechnung verwendet weder eine Stoppschwelle noch eine Zeitintegration.
+ */
+bool diff_drive_forward(DriveGeometry geometry, WheelSpeeds speeds, DriveVelocity *velocity);
+
+/**
+ * @brief Wendet die kalibrierte AMR-Geometrie und die Bereichsprüfung der Übung an.
+ * @param[in] speeds Messpaar in rad/s, je Rad −50 bis +50 einschließlich. Lokale Rohwerte
+ *                   oder das bereits gefilterte CAN-Paar nach erfolgreicher Dekodierung.
+ * @param[out] velocity Längsgeschwindigkeit und Gierrate, bei Fehler beide null, sofern vorhanden.
+ * @return true bei gültigem Paar, false bei NULL, Bereichs- oder Rechenfehler.
+ */
+bool diff_drive_amr_velocity(WheelSpeeds speeds, DriveVelocity *velocity);
+
+/**
+ * @brief Rechnet ein gemeinsames lokales Encoderfenster in ungefilterte Drehzahlen um.
+ * @param[in] left_ticks Gerichteter Zuwachs links in Ticks, vorwärts positiv.
+ * @param[in] right_ticks Gerichteter Zuwachs rechts im selben Fenster in Ticks.
+ * @param[in] elapsed_s Tatsächliche Dauer in s von 0,001 bis 0,1 einschließlich, typisch 0,020.
+ * @param[out] speeds Beide Rohwerte in rad/s, bei Fehler beide null, sofern vorhanden.
+ * @return false bei NULL, ungültiger Dauer oder einem Betrag über 50 rad/s, sonst true.
+ *         Nur vollständige Zählerdifferenzen verwenden. Null Ticks sind ein gültiger Messwert.
+ */
+bool diff_drive_speeds_from_ticks(int32_t left_ticks, int32_t right_ticks, float elapsed_s,
+                                  WheelSpeeds *speeds);
 
 #ifdef __cplusplus
 }

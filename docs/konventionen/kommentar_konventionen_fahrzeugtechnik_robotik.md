@@ -3,12 +3,12 @@ titel: "Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik"
 typ: referenz
 tags: [kommentare, doxygen, misra, python, ros2]
 status: überarbeitet
-datum: 2026-12-29
+datum: 2026-12-30
 ---
 
 # Code-Kommentar-Konventionen: Fahrzeugtechnik und Robotik
 
-**Ausgabe 9 · 29. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
+**Ausgabe 10 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [API-Übersicht](../api.md)
 
 **Leitfrage – Was muss beim Aufruf einer Funktion bekannt sein, damit ihr Ergebnis richtig verwendet wird?**
 
@@ -49,6 +49,14 @@ Die [Anforderung KIN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verb
 - Am [Header](../../include/diff_drive.h) Bezugspunkt, Achsen und Einheiten festlegen. Beschreibe die reine Geometrie getrennt von Stoppschwelle, Motorlimit und Zielbereich. K10 und K11 prüfen die strikte Grenze. K16 bis K18 prüfen, ob bei einem Fehler alte Ziele übrig bleiben.
 - Im [C-Modul](../../src/diff_drive.c) begründen, warum beide Seiten denselben Faktor erhalten und warum bei einer Bereichsüberschreitung das ganze Paar entfällt. Unterscheide im [Abgleich](../amr-abgleich.md) die Schutzlogik des Fahrknotens vom Eingabevertrag der Übung.
 - In [K19 und K20](../../tests/test_kinematics.c) die simulierten Encoderwerte und die Wirkung einer Sperre erklären. Bei [V01 und V02](../../tests/test_motion.cpp) ausdrücklich festhalten, dass Sollwerte für die mathematische Gegenprobe als ideal erreichte Drehzahlen gelten.
+
+### Verträge der fünften Iteration
+
+Die [Anforderung KIN-02](Fahrzeugtechnik-Robotik-Software-und-Standards.md) verbindet Messpaare und Fahrzeugbewegung.
+
+- Lege im [Header](../../include/diff_drive.h) die Reihenfolge der Räder, den Bezugspunkt, die positiven Richtungen und die Einheiten fest. Halte fest, dass ein gültiges Nullpaar und ein Fehler denselben Zahlenwert haben können. F01 und F10 prüfen zusätzlich den Rückgabewert.
+- Erkläre an der [Umrechnung](../../src/diff_drive.c), warum die Quadratur bereits berücksichtigt ist und warum Messwerte unterhalb der Befehlsschwelle erhalten bleiben. In [F15 und F20](../../tests/test_forward.c) müssen die Herkunft der Messwerte und der Zustand des Filters nachvollziehbar sein.
+- Nenne bei den [Bahnvergleichen](../../tests/test_trajectory.cpp) Startlage und Gültigkeitsdauer des Radpaars. Trenne den Gierwinkel in rad von der Gierrate in rad/s. Der [AMR-Abgleich](../amr-abgleich.md) dokumentiert, welche Rechnung aus dem Originalheader stammt und welche nur nachgerechnet wird.
 
 ## 1. Was gehört wohin?
 

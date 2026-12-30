@@ -1,0 +1,14 @@
+KIN-02 · AMR · Vorwärtskinematik an der Achsmitte
+  L [rad/s]   R [rad/s]     v [m/s]    Ω [rad/s]  Beispiel
+   0.000000    0.000000    0.000000     0.000000  Stillstand
+   4.000000    4.000000    0.131340     0.000000  Geradeaus
+  -4.000000   -4.000000   -0.131340     0.000000  Rückwärts
+  -2.000000    2.000000    0.000000     0.737865  Auf der Stelle links
+   2.000000   -2.000000    0.000000    -0.737865  Auf der Stelle rechts
+   0.000000    4.000000    0.065670     0.737865  Um das linke Rad
+   2.000000    6.000000    0.131340     0.737865  Linksbogen
+   6.000000    2.000000    0.131340    -0.737865  Rechtsbogen
+  -6.000000   -2.000000   -0.131340     0.737865  Rückwärts mit positiver Gierrate
+   0.200000    0.200000    0.006567     0.000000  Langsames Ausrollen
+   2.000000    6.000000    0.131340     0.737865  CAN 0x210 (Beispieldaten)
+   4.196624    4.204487    0.137925     0.001450  Encoder 10/10 Ticks in 20 ms
