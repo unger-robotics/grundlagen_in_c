@@ -6,6 +6,7 @@ Warum fährt ein Roboter trotz gleicher Radbefehle einen Bogen? In sechs Übunge
 
 | Was möchtest du tun? | Einstieg |
 | --- | --- |
+| Den Weg von CAN-01 bis zum Quadratkurs planen | [Iterationsplan](docs/iterationsplan.md) mit zwölf Übungen, Prüfzielen und anschließenden Vertiefungen |
 | Versuche durchführen und Messwerte verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und [CSV-Vergleich](docs/anwenderdoku.md#9-zwei-fahrten-als-csv-vergleichen) |
 | Den Antrieb bei einseitiger Last regeln | [REG-01](#sechste-iteration--geschlossener-regelkreis) · `make run-regelkreis` · `make lernen6` |
 | Aus Drehzahlen oder Ticks die Bewegung bestimmen | [KIN-02](#fünfte-iteration--vorwärtskinematik) · `make run-vorwaertskinematik` · `make lernen5` |
@@ -283,6 +284,7 @@ grundlagen_in_c/
 │   ├── entwicklerinfo.md   Quellcode, Werkzeuge und Prüfablauf
 │   ├── entwicklerdoku.md   Architektur, Schnittstellen und Prüfungen
 │   ├── api.md              Startseite der Doxygen-Referenz
+│   ├── iterationsplan.md   Zwölf Iterationen und Abschlussfahrt im Quadrat
 │   ├── Lernübersicht_eine-seite-din-a4.md
 │   ├── lernweg.md          Rechenwege und Gegenproben
 │   └── konventionen/       Vier Leitfäden für die Übungen
