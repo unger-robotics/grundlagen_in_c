@@ -10,7 +10,7 @@ tags: [C17, C++17, CAN, PID, Kinematik, Softwaretests]
 
 ## 1 Den Ausgangsstand prüfen
 
-Starte im Projektordner mit GNU Make ab 3.81, C17 und C++17.
+Starte im [Projektordner](https://github.com/unger-robotics/grundlagen_in_c) mit GNU Make ab 3.81, C17 und C++17.
 
 ```sh
 make check
@@ -22,7 +22,7 @@ make lernen5 FALL=F16
 make lernen6 FALL=L03
 ```
 
-`make check` startet 50 Programme, vergleicht 33 Ausgaben und prüft 144 Fachfälle.
+`make check` startet 50 Programme, vergleicht 33 Ausgaben und prüft 144 Fachfälle. Es vergleicht auch die gespeicherten Fahrspuren des [Simulators](https://www.messlabor.cloud/amr-fahrsimulator.html) mit dem C/C++-Modell. Mit `make test-simulator` wiederholst du nur diesen Vergleich.
 
 **T06** prüft den Timeout, **M07** den Filterneustart, **P20** die Sperre über CAN-01, **K19** die Radziele, **F16** die Bewegung aus Ticks und **L03** die Rückführung.
 

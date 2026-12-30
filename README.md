@@ -2,12 +2,18 @@
 
 Warum fährt ein Roboter trotz gleicher Radbefehle einen Bogen? In sechs Übungen baust du mit C17 und C++17 einen Regelkreis für den Differentialantrieb eines autonomen mobilen Roboters (AMR) auf. Du prüfst CAN-Telegramme, filterst Messwerte, berechnest die Bewegung und regelst die Raddrehzahlen. Alle Beispiele laufen lokal ohne CAN-Adapter, Steuergerät oder Roboter.
 
-**Zum Einstieg** · [Benutzerinfo mit dem ersten Fahrversuch](docs/benutzerinfo.md) · [Lernübersicht auf einer DIN-A4-Seite](docs/Lernübersicht_eine-seite-din-a4.md) · [Entwicklerinfo mit Prüfablauf und Werkzeugversionen](docs/entwicklerinfo.md)
+**[Fahrsimulator im Messlabor starten](https://www.messlabor.cloud/amr-fahrsimulator.html)** · [Kurs und Downloads](https://www.messlabor.cloud/#grundlagen-in-c) · [Bedienung](docs/amr/README.md)
+
+**Erster Versuch im Browser.** Schalte die Zusatzlast rechts ein und springe auf **4 s**. Wie weit liegt der Roboter neben der Sollbahn? Mit reiner Vorsteuerung sind es im Modell **58,4 mm**, mit PI-Regelung **13,6 mm**. Schalte die Last aus und vergleiche die Spuren zum selben Zeitpunkt. Beide Fahrten stammen aus dem C/C++-Modell. Du kannst sie ohne Installation ausprobieren.
+
+**Zum Ausdrucken** · [Lernübersicht auf einer A4-Seite](https://www.messlabor.cloud/grundlagen-in-c-lernuebersicht.pdf) · [Anwenderhandbuch](https://www.messlabor.cloud/grundlagen-in-c-anwender.pdf) · [Entwicklerhandbuch](https://www.messlabor.cloud/grundlagen-in-c-entwickler.pdf)
+
+**Zum Einstieg in den Code** · [Benutzerinfo mit dem ersten Fahrversuch](docs/benutzerinfo.md) · [Lernübersicht](docs/Lernübersicht_eine-seite-din-a4.md) · [Entwicklerinfo mit Prüfablauf und Werkzeugversionen](docs/entwicklerinfo.md)
 
 | Was möchtest du tun? | Einstieg |
 | --- | --- |
-| Den Weg von CAN-01 bis zum Quadratkurs planen | [Iterationsplan](docs/iterationsplan.md) mit zwölf Übungen, Prüfzielen und anschließenden Vertiefungen |
-| Zwei AMR-Fahrspuren vergleichen | [Fahrsimulator REG-01](docs/amr-fahrsimulator.html) lokal im Browser öffnen · [Bedienung](docs/amr/README.md) |
+| Den Weg von CAN-01 bis zum Quadratkurs planen | [Iterationsplan](docs/iterationsplan.md) · Die Übungen 1 bis 6 sind fertig. Die Bahnregelung bis zum Quadratkurs folgt in den Übungen 7 bis 12. |
+| Zwei AMR-Fahrspuren vergleichen | [REG-01 online](https://www.messlabor.cloud/amr-fahrsimulator.html) · [Offline-Anleitung](docs/amr/README.md) |
 | Versuche durchführen und Messwerte verstehen | [Anwenderdokumentation](docs/anwenderdoku.md) mit Zeitdiagramm, Median, Odometrie und [CSV-Vergleich](docs/anwenderdoku.md#9-zwei-fahrten-als-csv-vergleichen) |
 | Den Antrieb bei einseitiger Last regeln | [REG-01](#sechste-iteration--geschlossener-regelkreis) · `make run-regelkreis` · `make lernen6` |
 | Aus Drehzahlen oder Ticks die Bewegung bestimmen | [KIN-02](#fünfte-iteration--vorwärtskinematik) · `make run-vorwaertskinematik` · `make lernen5` |
@@ -188,7 +194,7 @@ $$
 
 **REG-01** verbindet den Fahrwunsch mit zwei Radreglern und einem simulierten Differentialantrieb. Der AMR soll mit **0,13134 m/s geradeaus** fahren. Was geschieht, wenn das rechte Rad stärker belastet wird? Die [C17-Demo](src/c/drive_loop_demo.c) lässt zwei identische Antriebsmodelle mit derselben Sollrampe fahren.
 
-**Interaktiver Versuch.** Öffne [docs/amr-fahrsimulator.html](docs/amr-fahrsimulator.html) per Doppelklick. Die Three.js-Draufsicht zeigt zunächst die vollständigen Spuren. Starte die Fahrt mit ▶. Halte bei 1,40 s an und schalte die Zusatzlast rechts aus und ein. Vergleiche die rechte Motor-PWM. Springe dann zu 3,20 s und gehe mit → jeweils 20 ms weiter. Wie lange ändert sich die Achsposition noch?
+**Interaktiver Versuch.** Öffne [REG-01 im Messlabor](https://www.messlabor.cloud/amr-fahrsimulator.html) oder nach dem Herunterladen des Projekts `docs/amr-fahrsimulator.html` per Doppelklick. Die Three.js-Draufsicht zeigt zunächst die vollständigen Spuren. Starte die Fahrt mit ▶. Halte bei 1,40 s an und schalte die Zusatzlast rechts aus und ein. Vergleiche die rechte Motor-PWM. Springe dann zu 3,20 s und gehe mit → jeweils 20 ms weiter. Wie lange ändert sich die Achsposition noch?
 
 Der Browser spielt lokal vorberechnete [Fahrten](docs/amr/README.md) ab. Nach Änderungen am [C-Versuch](src/drive_experiment.c) oder an der [C++-Odometrie](src/odometry.cpp) erneuert `make simulator` beide Reihen. Zum Öffnen brauchst du weder einen Server noch eine Internetverbindung.
 
@@ -280,7 +286,7 @@ Bei vorhandener Vorlage genügt `make pdf`. Das Makefile sucht der Reihe nach in
 | [Anwenderdokumentation](docs/anwenderdoku.md) | `output/pdf/anwenderdoku.pdf` |
 | [Entwicklerdokumentation](docs/entwicklerdoku.md) | `output/pdf/entwicklerdoku.pdf` |
 
-Bearbeite die Markdown-Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handbuecher.sh) arbeitet in einer temporären Kopie der Vorlage. Es prüft die PDF-Struktur und alle internen Sprungziele. Erst wenn auch die Lernübersicht auf genau eine DIN-A4-Seite im Hochformat passt, ersetzt es die bisherigen Fassungen. Die PDFs bleiben lokal und sind von Git ausgenommen.
+Bearbeite die Markdown-Quellen und [SVG-Grafiken](images/). Das [Bauskript](scripts/handbuecher.sh) arbeitet in einer temporären Kopie der Vorlage. Es prüft die PDF-Struktur und alle internen Sprungziele. Erst wenn auch die Lernübersicht auf genau eine DIN-A4-Seite im Hochformat passt, ersetzt es die bisherigen Fassungen. Git ignoriert die erzeugten PDFs. Die Lernübersicht und die beiden Handbücher werden separat im [Messlabor](https://www.messlabor.cloud/#grundlagen-in-c) veröffentlicht.
 
 ## Projektstruktur
 

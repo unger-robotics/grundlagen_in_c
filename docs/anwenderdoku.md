@@ -12,7 +12,7 @@ tags: [C17, C++17, CAN, PID, Kinematik, Robotik]
 
 Der Roboter soll mit 50 % vorwärtsfahren. Sein Abstand beträgt 500 mm. Darf er den Wunsch nach 249 ms übernehmen? Und eine Millisekunde später?
 
-Starte im Ordner mit dem Makefile. Du brauchst GNU Make und C17, für die Odometrie auch C++17. Auf dem Mac genügen die Xcode Command Line Tools.
+Starte im [Projektordner](https://github.com/unger-robotics/grundlagen_in_c) mit GNU Make und C17, für die Odometrie auch C++17. Auf dem Mac genügen die Xcode Command Line Tools.
 
 ```sh
 make lernen FALL=Z02
@@ -26,9 +26,7 @@ make lernen FALL=T06
 
 **Beide Tests bestehen.** Bei T06 ist die Sperre das erwartete Ergebnis. Mit `make lernen` prüfst du alle 24 Fälle (Unger 2026a, `tests/test_can01.c`).
 
-> [!NOTE] Lokale Simulation
->
-> Die Übungen laufen lokal ohne CAN-Adapter und ohne Motoransteuerung.
+**Simulation.** Alle Übungen laufen lokal ohne CAN-Adapter und Motoransteuerung.
 
 <!-- Seitenumbruch -->
 
@@ -204,7 +202,7 @@ Die Übung akzeptiert je Rad bis zu ±50 rad/s und Messfenster von 1 bis 100�
 
 ## 8 Was bringt die Rückführung?
 
-Der AMR soll geradeaus fahren. Von 1,2 bis 2,4 Sekunden belastet die Simulation das rechte Rad stärker. Sage voraus, auf welche Seite der Roboter abweicht. Starte beide Versuche im Projektordner.
+Von 1,2 bis 2,4 Sekunden bremst die Last das rechte Rad. Wohin weicht der AMR aus? Vergleiche die Spuren im [Fahrsimulator](https://www.messlabor.cloud/amr-fahrsimulator.html) und starte die Versuche im Projektordner.
 
 ```sh
 make run-regelkreis
@@ -220,7 +218,7 @@ make lernen6 FALL=S02
 
 **Bei 3200 ms** ist der letzte Abstandswert 250 ms alt. CAN-01 sperrt. Die Sollgeschwindigkeit und beide Motorwerte fallen auf null. Die Spalte `v EMA` zeigt noch 0,1180 m/s. Das Modell rollt aus und der Messfilter reagiert verzögert.
 
-**Zurück auf die Linie?** Nach vier Sekunden liegt die Achsmitte mit Regelung 13,6 mm rechts der Startachse, mit Vorsteuerung 58,4 mm. Die Regler korrigieren die Raddrehzahlen. Für eine Rückkehr zur Linie fehlt ihnen die seitliche Position. Den seitlichen Versatz berechnet S02 aus den Ticks. In der Demo siehst du die Winkel.
+**Zurück auf die Linie?** Nach vier Sekunden ergibt S02 aus den Ticks einen Versatz nach rechts von 13,6 mm mit Regelung und 58,4 mm mit Vorsteuerung. Die Radregler korrigieren die Drehzahlen. Für die Rückkehr zur Linie fehlt ihnen die seitliche Position.
 
 <!-- Seitenumbruch -->
 

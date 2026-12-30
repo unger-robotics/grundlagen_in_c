@@ -1,8 +1,8 @@
 # AMR-Fahrsimulator · REG-01
 
-[Simulator öffnen](../amr-fahrsimulator.html) · [Three.js und Blender](interaktive-simulation.md) · [Lernweg](../lernweg.md#11-den-regelkreis-schließen) · [Projekt](../../README.md)
+[Simulator im Browser starten](https://www.messlabor.cloud/amr-fahrsimulator.html) · [Handbücher](https://www.messlabor.cloud/#grundlagen-in-c) · [Three.js und Blender](interaktive-simulation.md) · [Lernweg](../lernweg.md#11-den-regelkreis-schließen) · [Projekt](../../README.md)
 
-Öffne lokal `docs/amr-fahrsimulator.html` per Doppelklick. Der Ordner `amr` muss neben dieser Datei liegen. Die beiden Fahrten und Three.js liegen im Projekt. Die Wiedergabe funktioniert offline. Bei fehlendem WebGL 2 zeigt der Browser dieselben Daten in einer vereinfachten 2D-Ansicht.
+**Offline starten.** Lade das Projekt vollständig herunter und öffne [docs/amr-fahrsimulator.html](../amr-fahrsimulator.html) per Doppelklick. Der Ordner `amr` muss neben dieser Datei liegen. Die beiden Fahrten und Three.js liegen im Projekt. Bei fehlendem WebGL 2 zeigt der Browser dieselben Daten in einer vereinfachten 2D-Ansicht.
 
 ## Der erste Versuch
 

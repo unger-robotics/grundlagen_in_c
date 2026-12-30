@@ -1,6 +1,6 @@
 # Eine interaktive Simulation für den AMR
 
-[Fahrsimulator REG-01](../amr-fahrsimulator.html) · [Bedienung und Tests](README.md) · [Lernweg](../lernweg.md#11-den-regelkreis-schließen)
+[Fahrsimulator REG-01](https://www.messlabor.cloud/amr-fahrsimulator.html) · [Bedienung und Tests](README.md) · [Lernweg](../lernweg.md#11-den-regelkreis-schließen)
 
 **Three.js hat Vorrang für die interaktiven Fahrversuche. Blender soll später den mechanischen Aufbau und ausgewählte Abläufe veranschaulichen.** Die Fahrbewegung berechnen in beiden Fällen die C- und C++-Module des Kurses.
 
