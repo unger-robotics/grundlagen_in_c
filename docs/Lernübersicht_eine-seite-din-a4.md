@@ -26,3 +26,5 @@ Decke die rechte Spalte ab. Sage das Ergebnis voraus und prüfe es im [Projekt](
 **Selbsttest.** Springe im [Fahrsimulator](https://www.messlabor.cloud/amr-fahrsimulator.html) auf 3,2 s. Bei `make run-regelkreis` zeigt `PWM L/R` dann `0/0`. Warum ist `v EMA` noch positiv?
 
 **Auflösung.** Der AMR rollt aus. Der Messfilter berücksichtigt noch frühere Drehzahlen.
+
+Jan Unger · Text und Grafiken [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Code MIT

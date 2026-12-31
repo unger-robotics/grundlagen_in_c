@@ -6,7 +6,9 @@ tags: [C17, C++17, CAN, PID, Kinematik, Robotik]
 
 # Anwenderdokumentation
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-30
+**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-31
+
+Jan Unger · Text und Grafiken [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Code MIT
 
 ## 1 Den ersten Test starten
 

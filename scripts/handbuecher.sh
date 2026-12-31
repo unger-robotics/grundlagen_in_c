@@ -46,7 +46,13 @@ for target in "$@"; do
     -e 's@([0-9]+(,[0-9]+)?) (ms|mm|m/s|m|rad/s|rad)@\\qty{\1}{\3}@g' \
     -e 's@([0-9]+) %@\\qty{\1}{\\percent}@g' \
     "$source" > "$work/${target%.pdf}.md"
+  case "$target" in
+    docs/anwenderdoku.pdf|docs/entwicklerdoku.pdf|docs/lernuebersicht.pdf)
+      grep -Fq 'CC BY 4.0' "$work/${target%.pdf}.md" || exit 1 ;;
+  esac
 done
+# Für die zusätzliche Quellenzeile nur oben und unten etwas Platz gewinnen.
+printf '%s\n' 'docs/lernuebersicht.pdf: PANDOC_OPTS += -V geometry:top=2.4cm -V geometry:bottom=2.4cm' >> "$work/Makefile"
 make -s -C "$work" "$@"
 
 # Vor dem Ersetzen der bisherigen Fassungen alle angeforderten PDFs prüfen.
@@ -63,3 +69,6 @@ LC_ALL=C pdfinfo "$work/docs/lernuebersicht.pdf" | awk '
 mv "$work/docs/lernuebersicht.pdf" "$work/docs/$sheet.pdf"
 mv "$work"/docs/*.pdf "$out/"
 printf 'Druckfassungen in %s/\n' "$out"
+
+mkdir -p "$out/LICENSES"
+cp LICENSES/MIT.txt LICENSES/CC-BY-4.0.txt docs/amr/vendor/three.LICENSE.txt "$out/LICENSES/"

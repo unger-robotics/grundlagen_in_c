@@ -269,7 +269,7 @@ Der [Regelkreis](include/drive_loop.h) akzeptiert auch Kurven, Rückwärtsfahrt 
 
 `make pdf` verwendet das Makefile, die Schriften und den AMR-Stil aus [unger-robotics/schreiben_md_pdf](https://github.com/unger-robotics/schreiben_md_pdf). Der C- und C++-Build bleibt davon unabhängig. Für den PDF-Bau brauchst du GNU Make, Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
 
-Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `46c5580`](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580).
+Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `873aaa2`](https://github.com/unger-robotics/schreiben_md_pdf/tree/873aaa2).
 
 ```sh
 git clone https://github.com/unger-robotics/schreiben_md_pdf.git ../schreiben_md_pdf
@@ -415,4 +415,8 @@ Jedes der folgenden Programme hat eine eigene `main`. Starte es mit `make run-<n
 
 Für eine feste Ausgabe erstellt `make erwartet-<name>` eine Soll-Datei oder ersetzt sie. Vor der Übernahme den Inhalt von Hand nachrechnen. Die Adressen in `array` und `zeiger` ändern sich pro Lauf. `make check` startet beide ohne festen Ausgabevergleich.
 
-[MIT-Lizenz](LICENSE)
+## Nutzungsrechte
+
+[MIT](LICENSE) für C, C++, Skripte und den Simulator. Eigene Lehrgrafiken und Handbücher können auch unter [CC BY 4.0](LICENSES/CC-BY-4.0.txt) genutzt werden.
+
+[Lizenz](LICENSE) · [Nutzungsrechte](docs/nutzungsrechte.md) · [Drittlizenzen und KI-Mitwirkung](DRITTLIZENZEN.md)

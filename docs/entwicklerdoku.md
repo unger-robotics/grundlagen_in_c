@@ -6,7 +6,9 @@ tags: [C17, C++17, CAN, PID, Kinematik, Softwaretests]
 
 # Entwicklerdokumentation
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-30
+**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-31
+
+Jan Unger · Text und Grafiken [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Code MIT
 
 ## 1 Den Ausgangsstand prüfen
 
@@ -385,6 +387,6 @@ Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), Kinematik (4, 
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
-Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 46c5580](https://github.com/unger-robotics/schreiben_md_pdf/tree/46c5580), abgerufen am 29.12.2026.
+Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 873aaa2](https://github.com/unger-robotics/schreiben_md_pdf/tree/873aaa2), abgerufen am 29.12.2026.
 
 Unger, J. (2026c). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `pid_controller.hpp`, `motor_pwm.hpp`, `diff_drive_kinematics.hpp` und `main.cpp`. Lokaler Stand `325c98b7ead5`.
