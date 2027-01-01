@@ -8,7 +8,7 @@ if [ -z "$template_dir" ] || [ ! -f "$template_dir/Makefile" ] ||
   echo 'Vorlage fehlt. Verwende make pdf SCHREIBEN_MD_PDF=/Pfad/zu/schreiben_md_pdf' >&2
   exit 1
 fi
-for tool in pandoc xelatex rsvg-convert python3 qpdf pdfinfo; do
+for tool in pandoc lualatex rsvg-convert python3 qpdf pdfinfo; do
   command -v "$tool" >/dev/null || { echo "PDF-Bau benötigt $tool." >&2; exit 1; }
 done
 
@@ -55,10 +55,22 @@ done
 printf '%s\n' 'docs/lernuebersicht.pdf: PANDOC_OPTS += -V geometry:top=2.4cm -V geometry:bottom=2.4cm' >> "$work/Makefile"
 make -s -C "$work" "$@"
 
+# LuaLaTeX schreibt bei eingebetteten Grafiken einen zweiten Eintrag /Group. qpdf warnt
+# davor mit Exitcode 3. Nur diese Warnung ist zugelassen, jede andere bricht ab.
+pdf_pruefen() {
+  status=0
+  meldung=$(LC_ALL=C qpdf --check "$1" 2>&1) || status=$?
+  if [ "$status" -eq 0 ]; then return 0; fi
+  if [ "$status" -eq 3 ] && ! printf '%s\n' "$meldung" | grep '^WARNING:' |
+     grep -Fvq 'dictionary has duplicated key /Group;'; then return 0; fi
+  printf '%s\n' "$meldung" >&2
+  return 1
+}
+
 # Vor dem Ersetzen der bisherigen Fassungen alle angeforderten PDFs prüfen.
 for pdf in "$work"/docs/*.pdf; do
-  qpdf --check "$pdf"
-  qpdf --json=2 --json-key=qpdf "$pdf" > "$work/links.json"
+  pdf_pruefen "$pdf"
+  qpdf --no-warn --warning-exit-0 --json=2 --json-key=qpdf "$pdf" > "$work/links.json"
   python3 "$work/latex/linkziele.py" < "$work/links.json"
 done
 LC_ALL=C pdfinfo "$work/docs/lernuebersicht.pdf" | awk '

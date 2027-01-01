@@ -6,7 +6,7 @@ tags: [C17, C++17, CAN, PID, Kinematik, Softwaretests]
 
 # Entwicklerdokumentation
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-31
+**KI:** Claude Opus 5.6 · **Version:** 2027-01-01
 
 Jan Unger · Text und Grafiken [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Code MIT
 
@@ -371,7 +371,7 @@ Ein eigenes Testprogramm gehört in `C_TESTS` oder `CPP_TESTS` und in den Ablauf
 
 `make amr-abgleich` prüft Kinematik, PID und PWM gegen die Firmware. Setze `AMR_PROJEKT` auf den Pfad zu `amr-autonomy-lab`.
 
-**Druckfassung** (Unger 2026b). Du brauchst Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
+**Druckfassung** (Unger 2026b). Du brauchst Pandoc 3.15, LuaLaTeX aus TeX Live 2026 mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
 
 ```sh
 make pdf SCHREIBEN_MD_PDF=../schreiben_md_pdf
@@ -387,6 +387,6 @@ Codex (2026). *Lokale Tests.* CAN-01 (1), Werkzeuge (2), PID (3), Kinematik (4, 
 
 Unger, J. (2026a). *Grundlagen in C und C++ für Fahrzeugtechnik und Robotik.* [Basis der ersten beiden Übungen](https://github.com/unger-robotics/grundlagen_in_c/tree/15b1204), abgerufen am 29.12.2026.
 
-Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 25ebe04](https://github.com/unger-robotics/schreiben_md_pdf/tree/25ebe04), abgerufen am 29.12.2026.
+Unger, J. (2026b). *Notizen als PDF im AMR-Stil.* [Vorlage 76b3b0f](https://github.com/unger-robotics/schreiben_md_pdf/tree/76b3b0f), abgerufen am 01.01.2027.
 
 Unger, J. (2026c). *AMR-Fahrknoten 4.3.0.* `config_drive.h`, `pid_controller.hpp`, `motor_pwm.hpp`, `diff_drive_kinematics.hpp` und `main.cpp`. Lokaler Stand `325c98b7ead5`.

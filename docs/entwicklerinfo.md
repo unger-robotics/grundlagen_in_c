@@ -6,7 +6,7 @@ tags: [C17, C++17, GNU Make, Softwaretests]
 
 # Entwicklerinfo · Bauen und prüfen
 
-**KI:** OpenAI Codex (GPT-6) · **Version:** 2026-12-30
+**KI:** Claude Opus 5.6 · **Version:** 2027-01-01
 
 **Fehler eingrenzen.** Prüfe mit `make lernen6 FALL=L03` den ersten Encoderimpuls oder mit `make lernen6 FALL=S02` die Abweichung der Bahn unter Last.
 
@@ -31,6 +31,6 @@ tags: [C17, C++17, GNU Make, Softwaretests]
 
 **Code `17d86d6`.** macOS 27.3.1 (arm64), SDK 27.3, Apple Clang 21.0.0, GNU Make 3.81, Git 2.54.0, clang-format und clang-tidy 23.1.8, Doxygen 1.18.0.
 
-**Druckwerkzeuge.** Pandoc 3.15, XeLaTeX aus TeX Live 2026, rsvg-convert 2.63.5, Python 3.9.6, qpdf 12.4.4 und pdfinfo aus Poppler 26.12.0.
+**Druckwerkzeuge.** Pandoc 3.15, LuaLaTeX aus TeX Live 2026, rsvg-convert 2.63.5, Python 3.14.11, qpdf 12.4.4 und pdfinfo aus Poppler 26.12.0.
 
 **GitHub Actions** prüft den Stil mit clang-format 22 unter Linux. Unter macOS laufen Build mit `-Werror`, Programme, Ausgabevergleich und Sanitizer. Die PDFs prüfst du lokal.
