@@ -1,6 +1,6 @@
 # Python, C und C++ lokal testen und mit Git sichern
 
-**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
+**Ausgabe 12 · 1. Januar 2027** · [Grundlagen in C](../../README.md) · [Testtabelle CAN-01](Fahrzeugtechnik-Robotik-Software-und-Standards.md)
 
 **Ziel** ist ein reproduzierbarer Test auf dem Entwicklungsrechner. Der normale Build braucht nur den C- und C++-Compiler und GNU Make. Der Python-Vergleich in Abschnitt 3 ist optional. Alle Befehle beginnen im Projektordner mit dem [Makefile](../../Makefile).
 
@@ -20,6 +20,8 @@ make run-can01
 ```
 
 Bei 500 mm und gültiger Nachricht überbrückt T12 mit 240 ms einen Ausfall einschließlich Jitter. Z02 erlaubt bei 249 ms noch 50 %. T06 sperrt bei genau 250 ms, T07 bei 251 ms. Ein Filter ohne passenden Fall muss den Aufruf fehlschlagen lassen. Ohne Filter zeigt das [Testprogramm](../../tests/test_can01.c) für jeden der 24 Fälle Eingaben, Sollwert und Istwert. Die [Demo](../../src/c/can01_demo.c) stellt den Zusammenhang zwischen Datenalter und Aufrufzeitpunkt dar.
+
+Das Makefile gibt den Sprachstand mit `-std=c17` ausdrücklich an. Ohne diese Angabe übersetzt GCC C seit Version 15 als C23 (Free Software Foundation 2026, Abschn. C23).
 
 ### Zweite Iteration ausführen
 
@@ -249,3 +251,9 @@ git diff --cached
 `git diff` erfasst keine neuen, unversionierten Dateien. Prüfe deshalb immer auch die Statusliste. Wenn eine Änderung später gesichert werden soll, wähle zusammengehörige Quelltexte, Header, Tests, Sollwerte und Leitfäden vor einem lokalen Commit gezielt aus. Prüfe die gesamte vorgemerkte Änderung. Die Prüfungen selbst ändern weder den Git-Index noch die Historie.
 
 Siehe auch die [Namensregeln](namenskonventionen_fahrzeugtechnik_robotik.md) und die [Kommentarregeln](kommentar_konventionen_fahrzeugtechnik_robotik.md).
+
+# Quellen
+
+Alle Webseiten abgerufen am 01.01.2027.
+
+Free Software Foundation (2026): *C Standards Support in GCC.* GNU Project, Stand 21.07.2026. Online unter [gcc.gnu.org](https://gcc.gnu.org/projects/c-status.html).

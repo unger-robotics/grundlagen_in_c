@@ -1,6 +1,6 @@
 # Fahrzeugtechnik und Robotik – Software, Standards und Lernprioritäten
 
-**Ausgabe 11 · 30. Dezember 2026** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
+**Ausgabe 12 · 1. Januar 2027** · [Grundlagen in C](../../README.md) · [Lernweg](../lernweg.md) · [Anwenderdokumentation](../anwenderdoku.md)
 
 **Wann darf ein simulierter Antrieb den angeforderten Sollwert übernehmen?** Bei CAN-01 prüfst du eine einzige Funktion mit vorbereiteten Messwerten. Für den ersten Versuch reichen ein C17-Compiler und Make.
 
@@ -34,20 +34,22 @@ P1 bedeutet jetzt anwenden, P2 im nächsten Schritt vertiefen und P3 bei Bedarf 
 
 | Dokument | Was regelt es? | Praktische Anwendung | Priorität |
 |---|---|---|---|
-| ISO/IEC 9899:2018 · C17 | Syntax und Verhalten der Sprache C | Datentypen, Zeiger und Ganzzahlarithmetik verstehen | P1 |
+| ISO/IEC 9899:2018 · C17 (Free Software Foundation o. J.) | Syntax und Verhalten der Sprache C | Datentypen, Zeiger und Ganzzahlarithmetik verstehen | P1 |
 | MISRA C:2025 | Regeln und Empfehlungen zur Verwendung von C in kritischen Systemen | Typumwandlungen, Speicherzugriffe und Kontrollfluss prüfen | P2 |
 | ISO 26262:2018, besonders Teil 6 | Funktionale Sicherheit bei der Entwicklung von Fahrzeugsoftware | Anforderungen mit Entwurf, Implementierung und Tests verknüpfen | P2 |
-| ISO/IEC 9899:2024 · C23 | Neuere Ausgabe des C-Sprachstandards | Neue Funktionen getrennt auf Compilerunterstützung prüfen | P3 |
+| ISO/IEC 9899:2024 · C23 (Free Software Foundation o. J.) | Neuere Ausgabe des C-Sprachstandards | Neue Funktionen getrennt auf Compilerunterstützung prüfen | P3 |
 
-MISRA C:2025 deckt laut Herausgeber C11, C18 und frühere C-Versionen ab. Deshalb ist C17 für die MISRA-Übungen die geeignete Grundlage. Die Einhaltung von Codierregeln allein belegt keine funktionale Sicherheit.
+MISRA C:2025 deckt laut Herausgeber C11, C18 und frühere C-Versionen ab (MISRA o. J.). Deshalb ist C17 für die MISRA-Übungen die geeignete Grundlage. Die Einhaltung von Codierregeln allein belegt keine funktionale Sicherheit.
 
 ## 3. Was behandelt ISO 26262 Teil 6?
 
 **ISO 26262-6:2018 – Produktentwicklung auf Softwareebene** beschreibt, wie sicherheitsbezogene Anforderungen an Fahrzeugsoftware spezifiziert, umgesetzt und überprüft werden. Funktionale Sicherheit betrifft hier Risiken, die durch Fehlverhalten elektrischer oder elektronischer Fahrzeugsysteme entstehen können.
 
-Die Normenreihe richtet sich an sicherheitsbezogene Systeme in Serienstraßenfahrzeugen. Am privaten Prüfstand dient der Ablauf als Lernmethode. Für den Roboter oder den Prüfstand ergibt sich daraus keine automatische Einstufung nach ISO 26262.
+Gelesen sind nur Inhaltsverzeichnis und Katalogeintrag der Norm. Die Normenreihe richtet sich an sicherheitsbezogene Systeme in Serienstraßenfahrzeugen (ISO 26262-6:2018, Katalogeintrag). Am privaten Prüfstand dient der Ablauf als Lernmethode. Für den Roboter oder den Prüfstand ergibt sich daraus keine automatische Einstufung nach ISO 26262.
 
 ### Vom Sicherheitsziel zum Test
+
+Die linke Spalte folgt den Abschnitten 5 bis 11 der Norm (ISO 26262-6:2018, Inhaltsverzeichnis), die Übertragung ist [KI-Ergänzung]:
 
 | Arbeitsschritt nach Teil 6 | Übertragung auf den CAN-Lernprüfstand | Ergebnis für das Laborheft |
 |---|---|---|
@@ -284,8 +286,12 @@ B01 und B02 vergleichen die aus $v$ und $\Omega$ berechnete Bahn mit der [Odomet
 
 Die [Aufrufprüfung](../../tests/test_drive_loop_cli.sh) prüft 200 Zeilen pro Versuch, mit und ohne Last. Die Modellwerte sind keine Grenzwerte für den realen Fahrbetrieb.
 
-## 9. Weiterführende Quellen
+# Quellen
 
-- [ISO 26262-6:2018 – Geltungsbereich und Aufgaben der Softwareentwicklung](https://www.iso.org/standard/68388.html)
-- [MISRA – unterstützte C-Sprachversionen](https://misra.org.uk/misra-c/)
-- [ISO/IEC 9899:2024 – C23](https://www.iso.org/standard/82075.html) und [GCC – Sprachstandards und Compileroptionen](https://gcc.gnu.org/onlinedocs/gcc/Standards.html)
+Alle Webseiten abgerufen am 01.01.2027.
+
+Free Software Foundation (o. J.): *Language Standards Supported by GCC.* Using the GNU Compiler Collection, Abschn. 2. Online unter [gcc.gnu.org](https://gcc.gnu.org/onlinedocs/gcc/Standards.html).
+
+ISO 26262-6:2018: *Road vehicles – Functional safety – Part 6: Product development at the software level.* Gelesen sind nur das Inhaltsverzeichnis, online unter [din.de](https://www.din.de/de/mitwirken/normenausschuesse/naautomobil/veroeffentlichungen/wdc-beuth:din21:300423967/toc-3032791/download), und der Katalogeintrag, online unter [boutique.afnor.org](https://www.boutique.afnor.org/standard/iso-26262-62018/road-vehicles-functional-safety-part-6-product-development-at-the-software-level/article/870323/xs128657).
+
+MISRA (o. J.): *MISRA C.* Online unter [misra.org.uk](https://misra.org.uk/misra-c/).
