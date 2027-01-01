@@ -2,6 +2,8 @@
 # ju -- 30-Dez-26 -- test_drive_loop_cli.sh
 # REG-01 · Beide Lastfälle einschließlich Zeitstempel und Abschaltzeitpunkt vergleichen.
 set -eu
+# Bei deutscher Spracheinstellung erwartet awk auf dem Mac ein Dezimalkomma.
+export LC_ALL=C
 demo=$1
 for option in '' '--no-load'; do
   data=$("$demo" --csv $option)
