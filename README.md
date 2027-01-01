@@ -269,7 +269,7 @@ Der [Regelkreis](include/drive_loop.h) akzeptiert auch Kurven, Rückwärtsfahrt 
 
 `make pdf` verwendet das Makefile, die Schriften und den AMR-Stil aus [unger-robotics/schreiben_md_pdf](https://github.com/unger-robotics/schreiben_md_pdf). Der C- und C++-Build bleibt davon unabhängig. Für den PDF-Bau brauchst du GNU Make, Pandoc ab 3.10, XeLaTeX mit `siunitx` und `pdflscape`, `rsvg-convert`, Python 3, qpdf und `pdfinfo` aus Poppler.
 
-Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `873aaa2`](https://github.com/unger-robotics/schreiben_md_pdf/tree/873aaa2).
+Falls die Vorlage noch fehlt, klone sie aus dem Projektordner einmal als Nachbarverzeichnis. Getestet ist [Stand `25ebe04`](https://github.com/unger-robotics/schreiben_md_pdf/tree/25ebe04).
 
 ```sh
 git clone https://github.com/unger-robotics/schreiben_md_pdf.git ../schreiben_md_pdf
